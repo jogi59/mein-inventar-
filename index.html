@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#183b35"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Mein Inventar</title>
+<style>
+:root{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#172b27;background:#f3f6f4}
+*{box-sizing:border-box}body{margin:0;padding:env(safe-area-inset-top) 14px env(safe-area-inset-bottom);max-width:760px;margin:auto}
+header{background:#183b35;color:white;margin:0 -14px 16px;padding:24px 18px 20px;border-radius:0 0 22px 22px}
+h1{margin:0 0 5px;font-size:26px}header p{margin:0;opacity:.8}
+.panel,.item{background:white;border-radius:16px;padding:15px;margin:12px 0;box-shadow:0 2px 12px #163b3510}
+h2{font-size:18px;margin:0 0 12px}label{display:block;font-size:13px;font-weight:650;margin:10px 0 5px}
+input,button{font:inherit}input[type=text],input[type=number],input[type=date]{width:100%;padding:12px;border:1px solid #d5dfda;border-radius:10px;background:white}
+button{border:0;border-radius:11px;padding:12px 14px;background:#1e5b4e;color:white;font-weight:650;cursor:pointer}
+button.secondary{background:#e8efeb;color:#183b35}button.danger{background:#fff0ee;color:#a52c22}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.actions button{flex:1}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}.stat{background:#e8efeb;border-radius:13px;padding:13px}.stat b{display:block;font-size:25px}
+.item{display:flex;gap:12px;align-items:center}.thumb{width:72px;height:72px;border-radius:12px;object-fit:cover;background:#edf2ef;flex-shrink:0}
+.details{flex:1;min-width:0}.details strong{display:block;overflow-wrap:anywhere}.muted{color:#64756e;font-size:13px;margin-top:4px}
+.pill{display:inline-block;font-size:12px;padding:4px 8px;border-radius:20px;background:#e7f2eb;margin-top:5px}.bad{background:#ffe9e6;color:#9e2d22}.soon{background:#fff2d9;color:#79510b}
+.qty{display:flex;align-items:center;gap:7px;margin-top:8px}.qty button{padding:6px 11px}.qty span{font-weight:700;min-width:22px;text-align:center}
+#scanner{width:100%;border-radius:12px;background:#111;max-height:260px;display:none}
+#scanStatus{font-size:13px;color:#64756e;margin-top:8px}
+.hidden{display:none!important}.toolbar{display:flex;gap:8px}.toolbar input{flex:1}
+footer{color:#687971;font-size:12px;text-align:center;padding:18px}
+</style>
+</head>
+<body>
+<header><h1>📦 Mein Inventar</h1><p>Produkte, MHD und Stückzahlen im Blick</p></header>
+<section class="panel">
+ <div class="stats"><div class="stat"><span>Produkte</span><b id="productCount">0</b></div><div class="stat"><span>Stück insgesamt</span><b id="pieceCount">0</b></div></div>
+</section>
+<section class="panel">
+ <h2>Produkt hinzufügen</h2>
+ <label for="name">Produktname *</label><input id="name" type="text" placeholder="z. B. Erdbeermarmelade">
+ <label for="manufacturer">Hersteller / Marke</label><input id="manufacturer" type="text" placeholder="z. B. Beispiel GmbH">
+ <label for="barcode">Barcode / EAN</label><input id="barcode" type="text" inputmode="numeric" placeholder="Barcode scannen oder eingeben">
+ <div class="actions"><button id="scanBtn" type="button">▦ Barcode scannen</button><button class="secondary" id="lookupBtn" type="button">Produkt erkennen</button></div>
+ <div class="actions"><button class="secondary" id="stopBtn" type="button">Scanner schließen</button></div>
+ <video id="scanner" playsinline muted></video><div id="scanStatus">Der Scanner benötigt Kamerazugriff und eine HTTPS-Verbindung.</div>
+ <label for="photo">Produktfoto aufnehmen</label><input id="photo" type="file" accept="image/*" capture="environment">
+ <label for="mhd">Mindesthaltbarkeitsdatum</label><input id="mhd" type="date">
+ <label for="qty">Stückzahl</label><input id="qty" type="number" min="1" step="1" value="1">
+ <div class="actions"><button id="saveBtn" type="button">＋ Produkt speichern</button></div>
+</section>
+<section class="panel">
+ <h2>Bestand</h2>
+ <div class="toolbar"><input id="search" type="text" placeholder="Produkt oder Barcode suchen"></div>
+ <div class="actions">
+  <button class="secondary filter" data-filter="all">Alle</button><button class="secondary filter" data-filter="soon">Bald fällig</button><button class="secondary filter" data-filter="expired">Abgelaufen</button>
+ </div>
+ <div id="list"></div>
+ <div class="actions"><button class="secondary" id="exportBtn">Bestand exportieren (JSON)</button><button class="secondary" id="importBtn">Bestand importieren</button><input id="importFile" class="hidden" type="file" accept="application/json"></div>
+</section>
+<footer>Deine Daten und Produktfotos werden lokal auf diesem Gerät gespeichert. Exportiere regelmäßig eine Sicherung.</footer>
+<script src="https://unpkg.com/@zxing/browser@0.1.5/umd/index.min.js"></script>
+<script>
+const DB='inventar-db', STORE='products'; let db, photoBlob=null, activeFilter='all', reader=null, controls=null;
+const $=id=>document.getElementById(id);
+function openDB(){return new Promise((resolve,reject)=>{let r=indexedDB.open(DB,1);r.onupgradeneeded=()=>r.result.createObjectStore(STORE,{keyPath:'id',autoIncrement:true});r.onsuccess=()=>{db=r.result;resolve()};r.onerror=()=>reject(r.error)})}
+function req(r){return new Promise((res,rej)=>{r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+async function all(){return req(db.transaction(STORE).objectStore(STORE).getAll())}
+async function put(x){return req(db.transaction(STORE,'readwrite').objectStore(STORE).put(x))}
+async function del(id){return req(db.transaction(STORE,'readwrite').objectStore(STORE).delete(id))}
+function dateStatus(mhd){if(!mhd)return '';let now=new Date();now.setHours(0,0,0,0);let d=new Date(mhd+'T00:00:00');let days=(d-now)/86400000;if(days<0)return 'expired';if(days<=30)return 'soon';return 'ok'}
+async function render(){let rows=await all(),q=$('search').value.toLowerCase();$('productCount').textContent=rows.length;$('pieceCount').textContent=rows.reduce((s,x)=>s+Number(x.qty||0),0);let out=$('list');out.innerHTML='';rows.filter(x=>(x.name+' '+(x.barcode||'')).toLowerCase().includes(q)).filter(x=>activeFilter==='all'||dateStatus(x.mhd)===activeFilter).sort((a,b)=>(a.mhd||'9999').localeCompare(b.mhd||'9999')).forEach(x=>{let el=document.createElement('article');el.className='item';let img=document.createElement('img');img.className='thumb';img.alt='Produktfoto';img.src=x.photo?URL.createObjectURL(x.photo):'';if(!x.photo)img.style.visibility='hidden';let d=document.createElement('div');d.className='details';let title=document.createElement('strong');title.textContent=x.name;let meta=document.createElement('div');meta.className='muted';meta.textContent=(x.manufacturer?(x.manufacturer+' · '):'')+'MHD: '+(x.mhd||'nicht angegeben')+(x.barcode?' · EAN: '+x.barcode:'');let pill=document.createElement('span');let st=dateStatus(x.mhd);pill.className='pill '+(st==='expired'?'bad':st==='soon'?'soon':'');pill.textContent=st==='expired'?'Abgelaufen':st==='soon'?'Bald fällig':x.mhd?'Haltbar':'Kein MHD';d.append(title,meta,pill);let qty=document.createElement('div');qty.className='qty';let minus=document.createElement('button');minus.className='secondary';minus.textContent='−';minus.onclick=async()=>{x.qty=Math.max(0,Number(x.qty)-1);await put(x);render()};let n=document.createElement('span');n.textContent=x.qty+' St.';let plus=document.createElement('button');plus.className='secondary';plus.textContent='+';plus.onclick=async()=>{x.qty=Number(x.qty)+1;await put(x);render()};let remove=document.createElement('button');remove.className='danger';remove.textContent='Löschen';remove.onclick=async()=>{if(confirm('Produkt löschen?')){await del(x.id);render()}};qty.append(minus,n,plus,remove);d.append(qty);el.append(img,d);out.append(el)});if(!out.children.length)out.innerHTML='<p class="muted">Noch keine passenden Produkte.</p>'}
+$('photo').onchange=async e=>{let f=e.target.files[0];if(!f)return;photoBlob=await createImageBitmap(f).then(bitmap=>{let c=document.createElement('canvas'),scale=Math.min(1,900/bitmap.width);c.width=bitmap.width*scale;c.height=bitmap.height*scale;c.getContext('2d').drawImage(bitmap,0,0,c.width,c.height);return new Promise(r=>c.toBlob(r,'image/jpeg',.78))});$('scanStatus').textContent='Foto ausgewählt.'};
+$('saveBtn').onclick=async()=>{let name=$('name').value.trim(),qty=Number($('qty').value);if(!name||!Number.isInteger(qty)||qty<1){alert('Bitte Produktname und gültige Stückzahl eingeben.');return}await put({name,manufacturer:$('manufacturer').value.trim(),barcode:$('barcode').value.trim(),mhd:$('mhd').value,qty,photo:photoBlob});['name','manufacturer','barcode','mhd'].forEach(id=>$(id).value='');$('qty').value=1;$('photo').value='';photoBlob=null;render()};
+$('search').oninput=render;document.querySelectorAll('.filter').forEach(b=>b.onclick=()=>{activeFilter=b.dataset.filter;render()});
+
+async function lookupProduct(){
+ let code=$('barcode').value.trim().replace(/\s/g,'');
+ if(!/^\d{8,14}$/.test(code)){alert('Bitte zuerst einen gültigen EAN-Code (8–14 Ziffern) eingeben oder scannen.');return}
+ $('scanStatus').textContent='Produktdaten werden gesucht …';
+ $('lookupBtn').disabled=true;
+ try{
+  const response=await fetch('https://world.openfoodfacts.org/api/v2/product/'+encodeURIComponent(code)+'.json');
+  if(!response.ok)throw new Error('Netzwerkfehler');
+  const data=await response.json();
+  if(data.status!==1||!data.product)throw new Error('Nicht gefunden');
+  const p=data.product;
+  const productName=p.product_name_de||p.product_name||p.generic_name_de||p.generic_name||'';
+  const brand=p.brands||p.brand_owner||'';
+  if(productName)$('name').value=productName;
+  if(brand)$('manufacturer').value=brand;
+  $('scanStatus').textContent='Produkt gefunden: '+(productName||'Name nicht verfügbar')+(brand?' · '+brand:'')+'. Bitte Angaben prüfen.';
+ }catch(e){
+  $('scanStatus').textContent=e.message==='Nicht gefunden'?'Kein Produkt zu diesem EAN gefunden. Bitte Name und Hersteller manuell eintragen.':'Produktdaten konnten nicht geladen werden. Internetverbindung prüfen und Angaben manuell ergänzen.';
+ }finally{$('lookupBtn').disabled=false}
+}
+$('lookupBtn').onclick=lookupProduct;
+$('scanBtn').onclick=async()=>{if(!window.ZXingBrowser){$('scanStatus').textContent='Scanner-Bibliothek konnte nicht geladen werden. Bitte Barcode manuell eingeben.';return}try{$('scanner').style.display='block';$('scanStatus').textContent='Kamera wird gestartet …';reader=new ZXingBrowser.BrowserMultiFormatReader();controls=await reader.decodeFromVideoDevice(undefined,'scanner',(result)=>{if(result){$('barcode').value=result.getText();$('scanStatus').textContent='Barcode erkannt: '+result.getText();stopScanner();lookupProduct()}});$('scanStatus').textContent='Barcode vor die Kamera halten.'}catch(e){$('scanStatus').textContent='Kamera nicht verfügbar. Bitte Berechtigung prüfen oder Barcode manuell eingeben.'}};
+function stopScanner(){if(controls){controls.stop();controls=null}$('scanner').style.display='none'}$('stopBtn').onclick=stopScanner;
+$('exportBtn').onclick=async()=>{let rows=await all();let data=[];for(let x of rows){let copy={...x,photo:x.photo?await blobData(x.photo):null};data.push(copy)}let blob=new Blob([JSON.stringify(data)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='mein-inventar-sicherung.json';a.click();URL.revokeObjectURL(a.href)};
+function blobData(b){return new Promise(r=>{let fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(b)})}
+$('importBtn').onclick=()=>$('importFile').click();$('importFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let data=JSON.parse(await f.text());for(let x of data){if(x.photo&&typeof x.photo==='string'){let b=await fetch(x.photo).then(r=>r.blob());x.photo=b}delete x.id;await put(x)}render();alert('Import abgeschlossen.')}catch(err){alert('Import fehlgeschlagen: Datei prüfen.')}};
+openDB().then(render).catch(()=>alert('Lokaler Speicher konnte nicht geöffnet werden.'));
+if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script>
+</body></html>
