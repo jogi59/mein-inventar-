@@ -145,8 +145,16 @@ async function render(){
     )
     .sort((a,b)=>(a.mhd||'').localeCompare(b.mhd||''));
 
-  let expired = warnings.filter(x=>dateStatus(x.mhd)==='expired');
-  let soon = warnings.filter(x=>dateStatus(x.mhd)==='soon');
+  
+let expired = rows.filter(x => {
+  const status = dateStatus(x.mhd);
+  return status === 'expired';
+});
+
+let soon = rows.filter(x => {
+  const status = dateStatus(x.mhd);
+  return status === 'soon';
+});
 
   $('warningPanel').classList.toggle(
     'hidden', warnings.length===0
