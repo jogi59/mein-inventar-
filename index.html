@@ -156,6 +156,9 @@ let soon = rows.filter(x => {
   return status === 'soon';
 });
 
+$('expiredCount').textContent = expired.length;
+$('soonCount').textContent = soon.length;
+
   $('warningPanel').classList.toggle(
     'hidden', warnings.length===0
   );
