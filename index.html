@@ -95,7 +95,38 @@ function req(r){return new Promise((res,rej)=>{r.onsuccess=()=>res(r.result);r.o
 async function all(){return req(db.transaction(STORE).objectStore(STORE).getAll())}
 async function put(x){return req(db.transaction(STORE,'readwrite').objectStore(STORE).put(x))}
 async function del(id){return req(db.transaction(STORE,'readwrite').objectStore(STORE).delete(id))}
-function dateStatus(mhd){if(!mhd)return '';let now=new Date();now.setHours(0,0,0,0);let d=new Date(mhd+'T00:00:00');let days=(d-now)/86400000;if(days<0)return 'expired';if(days<=30)return 'soon';return 'ok'}
+
+function dateStatus(mhd){
+  if(!mhd) return '';
+
+  const parts = mhd.split('-').map(Number);
+  if(parts.length !== 3 || parts.some(n => !Number.isInteger(n))) return '';
+
+  const [year, month, day] = parts;
+
+  const target = Date.UTC(year, month - 1, day);
+  const check = new Date(target);
+
+  if(
+    check.getUTCFullYear() !== year ||
+    check.getUTCMonth() !== month - 1 ||
+    check.getUTCDate() !== day
+  ) return '';
+
+  const now = new Date();
+  const today = Date.UTC(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate()
+  );
+
+  const days = Math.round((target - today) / 86400000);
+
+  if(days < 0) return 'expired';
+  if(days <= 30) return 'soon';
+
+  return 'ok';
+}
 
 async function render(){
   let rows = await all();
