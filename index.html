@@ -33,6 +33,11 @@ footer{color:#687971;font-size:12px;text-align:center;padding:18px}
 <section class="panel">
  <div class="stats"><div class="stat"><span>Produkte</span><b id="productCount">0</b></div><div class="stat"><span>Stück insgesamt</span><b id="pieceCount">0</b></div></div>
 </section>
+<section class="panel hidden" id="warningPanel">
+  <h2>⚠️ MHD-Warnungen</h2>
+  <p id="warningSummary" class="muted"></p>
+  <div id="warningList"></div>
+</section>
 <section class="panel">
  <h2>Produkt hinzufügen</h2>
  <label for="name">Produktname *</label><input id="name" type="text" placeholder="z. B. Erdbeermarmelade">
