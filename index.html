@@ -71,7 +71,137 @@ async function all(){return req(db.transaction(STORE).objectStore(STORE).getAll(
 async function put(x){return req(db.transaction(STORE,'readwrite').objectStore(STORE).put(x))}
 async function del(id){return req(db.transaction(STORE,'readwrite').objectStore(STORE).delete(id))}
 function dateStatus(mhd){if(!mhd)return '';let now=new Date();now.setHours(0,0,0,0);let d=new Date(mhd+'T00:00:00');let days=(d-now)/86400000;if(days<0)return 'expired';if(days<=30)return 'soon';return 'ok'}
-async function render(){let rows=await all(),q=$('search').value.toLowerCase();$('productCount').textContent=rows.length;$('pieceCount').textContent=rows.reduce((s,x)=>s+Number(x.qty||0),0);let out=$('list');out.innerHTML='';rows.filter(x=>(x.name+' '+(x.barcode||'')).toLowerCase().includes(q)).filter(x=>activeFilter==='all'||dateStatus(x.mhd)===activeFilter).sort((a,b)=>(a.mhd||'9999').localeCompare(b.mhd||'9999')).forEach(x=>{let el=document.createElement('article');el.className='item';let img=document.createElement('img');img.className='thumb';img.alt='Produktfoto';img.src=x.photo?URL.createObjectURL(x.photo):'';if(!x.photo)img.style.visibility='hidden';let d=document.createElement('div');d.className='details';let title=document.createElement('strong');title.textContent=x.name;let meta=document.createElement('div');meta.className='muted';meta.textContent=(x.manufacturer?(x.manufacturer+' · '):'')+'MHD: '+(x.mhd||'nicht angegeben')+(x.barcode?' · EAN: '+x.barcode:'');let pill=document.createElement('span');let st=dateStatus(x.mhd);pill.className='pill '+(st==='expired'?'bad':st==='soon'?'soon':'');pill.textContent=st==='expired'?'Abgelaufen':st==='soon'?'Bald fällig':x.mhd?'Haltbar':'Kein MHD';d.append(title,meta,pill);let qty=document.createElement('div');qty.className='qty';let minus=document.createElement('button');minus.className='secondary';minus.textContent='−';minus.onclick=async()=>{x.qty=Math.max(0,Number(x.qty)-1);await put(x);render()};let n=document.createElement('span');n.textContent=x.qty+' St.';let plus=document.createElement('button');plus.className='secondary';plus.textContent='+';plus.onclick=async()=>{x.qty=Number(x.qty)+1;await put(x);render()};let remove=document.createElement('button');remove.className='danger';remove.textContent='Löschen';remove.onclick=async()=>{if(confirm('Produkt löschen?')){await del(x.id);render()}};qty.append(minus,n,plus,remove);d.append(qty);el.append(img,d);out.append(el)});if(!out.children.length)out.innerHTML='<p class="muted">Noch keine passenden Produkte.</p>'}
+
+async function render(){
+  let rows = await all();
+  let q = $('search').value.toLowerCase();
+
+  // Bestandsstatistik
+  $('productCount').textContent = rows.length;
+  $('pieceCount').textContent =
+    rows.reduce((s,x)=>s+Number(x.qty||0),0);
+
+  // MHD-Warnungen berechnen
+  let warnings = rows
+    .filter(x =>
+      dateStatus(x.mhd)==='expired' ||
+      dateStatus(x.mhd)==='soon'
+    )
+    .sort((a,b)=>(a.mhd||'').localeCompare(b.mhd||''));
+
+  let expired = warnings.filter(x=>dateStatus(x.mhd)==='expired');
+  let soon = warnings.filter(x=>dateStatus(x.mhd)==='soon');
+
+  $('warningPanel').classList.toggle(
+    'hidden', warnings.length===0
+  );
+
+  $('warningSummary').textContent =
+    expired.length+' abgelaufen · '+
+    soon.length+' bald fällig (innerhalb 30 Tagen)';
+
+  let warningList = $('warningList');
+  warningList.innerHTML = '';
+
+  warnings.forEach(x=>{
+    let line = document.createElement('div');
+    line.className = 'muted';
+    line.style.padding = '7px 0';
+    line.style.borderBottom = '1px solid #e8efeb';
+
+    let status = dateStatus(x.mhd)==='expired'
+      ? '🔴 ABGELAUFEN'
+      : '🟠 BALD FÄLLIG';
+
+    line.textContent =
+      status+' – '+x.name+' – MHD: '+x.mhd;
+
+    warningList.append(line);
+  });
+
+  // Produktliste
+  let out = $('list');
+  out.innerHTML = '';
+
+  rows
+    .filter(x=>(x.name+' '+(x.barcode||'')).toLowerCase().includes(q))
+    .filter(x=>activeFilter==='all'||dateStatus(x.mhd)===activeFilter)
+    .sort((a,b)=>(a.mhd||'9999').localeCompare(b.mhd||'9999'))
+    .forEach(x=>{
+      let el=document.createElement('article');
+      el.className='item';
+
+      let img=document.createElement('img');
+      img.className='thumb';
+      img.alt='Produktfoto';
+      img.src=x.photo?URL.createObjectURL(x.photo):'';
+      if(!x.photo)img.style.visibility='hidden';
+
+      let d=document.createElement('div');
+      d.className='details';
+
+      let title=document.createElement('strong');
+      title.textContent=x.name;
+
+      let meta=document.createElement('div');
+      meta.className='muted';
+      meta.textContent=(x.manufacturer?(x.manufacturer+' · '):'')+
+        'MHD: '+(x.mhd||'nicht angegeben')+
+        (x.barcode?' · EAN: '+x.barcode:'');
+
+      let pill=document.createElement('span');
+      let st=dateStatus(x.mhd);
+      pill.className='pill '+(st==='expired'?'bad':st==='soon'?'soon':'');
+      pill.textContent=st==='expired'?'Abgelaufen':
+        st==='soon'?'Bald fällig':x.mhd?'Haltbar':'Kein MHD';
+
+      d.append(title,meta,pill);
+
+      let qty=document.createElement('div');
+      qty.className='qty';
+
+      let minus=document.createElement('button');
+      minus.className='secondary';
+      minus.textContent='−';
+      minus.onclick=async()=>{
+        x.qty=Math.max(0,Number(x.qty)-1);
+        await put(x);
+        render();
+      };
+
+      let n=document.createElement('span');
+      n.textContent=x.qty+' St.';
+
+      let plus=document.createElement('button');
+      plus.className='secondary';
+      plus.textContent='+';
+      plus.onclick=async()=>{
+        x.qty=Number(x.qty)+1;
+        await put(x);
+        render();
+      };
+
+      let remove=document.createElement('button');
+      remove.className='danger';
+      remove.textContent='Löschen';
+      remove.onclick=async()=>{
+        if(confirm('Produkt löschen?')){
+          await del(x.id);
+          render();
+        }
+      };
+
+      qty.append(minus,n,plus,remove);
+      d.append(qty);
+      el.append(img,d);
+      out.append(el);
+    });
+
+  if(!out.children.length){
+    out.innerHTML='<p class="muted">Noch keine passenden Produkte.</p>';
+  }
+}
+
 $('photo').onchange=async e=>{let f=e.target.files[0];if(!f)return;photoBlob=await createImageBitmap(f).then(bitmap=>{let c=document.createElement('canvas'),scale=Math.min(1,900/bitmap.width);c.width=bitmap.width*scale;c.height=bitmap.height*scale;c.getContext('2d').drawImage(bitmap,0,0,c.width,c.height);return new Promise(r=>c.toBlob(r,'image/jpeg',.78))});$('scanStatus').textContent='Foto ausgewählt.'};
 $('saveBtn').onclick=async()=>{let name=$('name').value.trim(),qty=Number($('qty').value);if(!name||!Number.isInteger(qty)||qty<1){alert('Bitte Produktname und gültige Stückzahl eingeben.');return}await put({name,manufacturer:$('manufacturer').value.trim(),barcode:$('barcode').value.trim(),mhd:$('mhd').value,qty,photo:photoBlob});['name','manufacturer','barcode','mhd'].forEach(id=>$(id).value='');$('qty').value=1;$('photo').value='';photoBlob=null;render()};
 $('search').oninput=render;document.querySelectorAll('.filter').forEach(b=>b.onclick=()=>{activeFilter=b.dataset.filter;render()});
