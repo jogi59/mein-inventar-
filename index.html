@@ -133,8 +133,10 @@ async function supabaseAnmelden() {
   inventarUserId = data.user.id;
   return inventarUserId;
 }
-  async function mhdZuSupabaseSpeichern(produkt) {
-  if (!inventarUserId || !produkt.mhd) return;
+
+
+async function mhdZuSupabaseSpeichern(produkt) {
+  if (!inventarUserId || !produkt.mhd) return false;
 
   const { error } = await supabaseClient
     .from('mhd_erinnerungen')
@@ -147,7 +149,16 @@ async function supabaseAnmelden() {
       onConflict: 'user_id,produkt_id'
     });
 
-   async function alleProdukteZuSupabaseUebertragen() {
+  if (error) {
+    console.error('MHD-Synchronisierung fehlgeschlagen:', error);
+    return false;
+  }
+
+  return true;
+}
+
+
+async function alleProdukteZuSupabaseUebertragen() {
   if (!inventarUserId) return;
 
   const produkte = await all();
@@ -163,14 +174,6 @@ async function supabaseAnmelden() {
   }
 
   console.log(anzahl + ' Produkte zu Supabase übertragen.');
-}
-
-  if (error) {
-    console.error('MHD-Synchronisierung fehlgeschlagen:', error);
-    return false;
-  }
-
-  return true;
 }
 </script>
  
