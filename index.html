@@ -429,8 +429,42 @@ async function lookupProduct(){
   $('scanStatus').textContent=e.message==='Nicht gefunden'?'Kein Produkt zu diesem EAN gefunden. Bitte Name und Hersteller manuell eintragen.':'Produktdaten konnten nicht geladen werden. Internetverbindung prüfen und Angaben manuell ergänzen.';
  }finally{$('lookupBtn').disabled=false}
 }
-$('lookupBtn').onclick=lookupProduct;
-$('scanBtn').onclick=async()=>{if(!window.ZXingBrowser){$('scanStatus').textContent='Scanner-Bibliothek konnte nicht geladen werden. Bitte Barcode manuell eingeben.';return}try{$('scanner').style.display='block';$('scanStatus').textContent='Kamera wird gestartet …';reader=new ZXingBrowser.BrowserMultiFormatReader();controls=await reader.decodeFromVideoDevice(undefined,'scanner',(result)=>{if(result){$('barcode').value=result.getText();$('scanStatus').textContent='Barcode erkannt: '+result.getText();stopScanner();lookupProduct()}});$('scanStatus').textContent='Barcode vor die Kamera halten.'}catch(e){$('scanStatus').textContent='Kamera nicht verfügbar. Bitte Berechtigung prüfen oder Barcode manuell eingeben.'}};
+$('lookupBtn').onclick=lookupProduct;$('scanBtn').onclick = async () => {
+  if (!window.ZXingBrowser) {
+    $('scanStatus').textContent =
+      'Scanner-Bibliothek konnte nicht geladen werden. Bitte Barcode manuell eingeben.';
+    return;
+  }
+
+  try {
+    $('scanner').style.display = 'block';
+    $('scanStatus').textContent = 'Kamera wird gestartet …';
+
+    reader = new ZXingBrowser.BrowserMultiFormatReader();
+
+    controls = await reader.decodeFromVideoDevice(
+      undefined,
+      'scanner',
+      (result) => {
+        if (result) {
+          $('barcode').value = result.getText();
+          $('scanStatus').textContent =
+            'Barcode erkannt: ' + result.getText();
+
+          stopScanner();
+          lookupProduct();
+        }
+      }
+    );
+
+    $('scanStatus').textContent =
+      'Barcode vor die Kamera halten.';
+
+  } catch (e) {
+    $('scanStatus').textContent =
+      'Kamera nicht verfügbar. Bitte Berechtigung prüfen oder Barcode manuell eingeben.';
+  }
+};
 function stopScanner(){if(controls){controls.stop();controls=null}$('scanner').style.display='none'}$('stopBtn').onclick=stopScanner;
 $('exportBtn').onclick=async()=>{let rows=await all();let data=[];for(let x of rows){let copy={...x,photo:x.photo?await blobData(x.photo):null};data.push(copy)}let blob=new Blob([JSON.stringify(data)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='mein-inventar-sicherung.json';a.click();URL.revokeObjectURL(a.href)};
 function blobData(b){return new Promise(r=>{let fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(b)})}
