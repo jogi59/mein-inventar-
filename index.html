@@ -45,6 +45,15 @@ footer{color:#687971;font-size:12px;text-align:center;padding:18px}
  <button onclick="Pushwoosh.subscribe()">
 🔔 MHD-Benachrichtigungen aktivieren
 </button>
+ <p id="connectionStatus" style="
+  background:#e8efeb;
+  color:#183b35;
+  padding:12px;
+  border-radius:10px;
+  font-size:14px;
+">
+⏳ Supabase-Verbindung wird geprüft …
+</p>
 <section class="panel">
  <div class="stats"><div class="stat"><span>Produkte</span><b id="productCount">0</b></div><div class="stat"><span>Stück insgesamt</span><b id="pieceCount">0</b></div></div>
 </section>
@@ -352,12 +361,21 @@ function blobData(b){return new Promise(r=>{let fr=new FileReader();fr.onload=()
 $('importBtn').onclick=()=>$('importFile').click();$('importFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let data=JSON.parse(await f.text());for(let x of data){if(x.photo&&typeof x.photo==='string'){let b=await fetch(x.photo).then(r=>r.blob());x.photo=b}delete x.id;await put(x)}render();alert('Import abgeschlossen.')}catch(err){alert('Import fehlgeschlagen: Datei prüfen.')}};
  
 openDB().then(async () => {
-  const userId = await supabaseAnmelden();
+  const status = $('connectionStatus');
 
-  if (userId) {
-    console.log('Supabase verbunden. Benutzer-ID:', userId);
-  } else {
-    console.warn('Supabase-Anmeldung nicht möglich.');
+  try {
+    const userId = await supabaseAnmelden();
+
+    if (userId) {
+      status.textContent = '🟢 Supabase erfolgreich verbunden';
+      status.style.background = '#e2f5e8';
+    } else {
+      status.textContent = '🔴 Supabase-Verbindung fehlgeschlagen';
+      status.style.background = '#ffe9e6';
+    }
+  } catch (error) {
+    status.textContent = '🔴 Fehler bei der Supabase-Verbindung';
+    status.style.background = '#ffe9e6';
   }
 
   render();
