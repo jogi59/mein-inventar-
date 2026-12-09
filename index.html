@@ -350,7 +350,42 @@ $('soonCount').textContent = soon.length;
 }
 
 $('photo').onchange=async e=>{let f=e.target.files[0];if(!f)return;photoBlob=await createImageBitmap(f).then(bitmap=>{let c=document.createElement('canvas'),scale=Math.min(1,900/bitmap.width);c.width=bitmap.width*scale;c.height=bitmap.height*scale;c.getContext('2d').drawImage(bitmap,0,0,c.width,c.height);return new Promise(r=>c.toBlob(r,'image/jpeg',.78))});$('scanStatus').textContent='Foto ausgewählt.'};
-$('saveBtn').onclick=async()=>{let name=$('name').value.trim(),qty=Number($('qty').value);if(!name||!Number.isInteger(qty)||qty<1){alert('Bitte Produktname und gültige Stückzahl eingeben.');return}await put({name,manufacturer:$('manufacturer').value.trim(),barcode:$('barcode').value.trim(),mhd:$('mhd').value,qty,photo:photoBlob});['name','manufacturer','barcode','mhd'].forEach(id=>$(id).value='');$('qty').value=1;$('photo').value='';photoBlob=null;render()};
+$('saveBtn').onclick = async () => {
+  let name = $('name').value.trim();
+  let qty = Number($('qty').value);
+
+  if (!name || !Number.isInteger(qty) || qty < 1) {
+    alert('Bitte Produktname und gültige Stückzahl eingeben.');
+    return;
+  }
+
+  let produkt = {
+    name,
+    manufacturer: $('manufacturer').value.trim(),
+    barcode: $('barcode').value.trim(),
+    mhd: $('mhd').value,
+    qty,
+    photo: photoBlob
+  };
+
+  const id = await put(produkt);
+  produkt.id = id;
+
+  if (produkt.mhd) {
+    const erfolgreich = await mhdZuSupabaseSpeichern(produkt);
+
+    if (!erfolgreich) {
+      alert('Produkt lokal gespeichert, aber MHD nicht übertragen.');
+    }
+  }
+
+  ['name', 'manufacturer', 'barcode', 'mhd'].forEach(id => $(id).value = '');
+  $('qty').value = 1;
+  $('photo').value = '';
+  photoBlob = null;
+
+  render();
+};
 $('search').oninput=render;document.querySelectorAll('.filter').forEach(b=>b.onclick=()=>{activeFilter=b.dataset.filter;render()});
 
 async function lookupProduct(){
