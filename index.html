@@ -147,6 +147,24 @@ async function supabaseAnmelden() {
       onConflict: 'user_id,produkt_id'
     });
 
+   async function alleProdukteZuSupabaseUebertragen() {
+  if (!inventarUserId) return;
+
+  const produkte = await all();
+  let anzahl = 0;
+
+  for (const produkt of produkte) {
+    if (!produkt.mhd) continue;
+
+    const erfolgreich =
+      await mhdZuSupabaseSpeichern(produkt);
+
+    if (erfolgreich) anzahl++;
+  }
+
+  console.log(anzahl + ' Produkte zu Supabase übertragen.');
+}
+
   if (error) {
     console.error('MHD-Synchronisierung fehlgeschlagen:', error);
     return false;
