@@ -350,7 +350,18 @@ function stopScanner(){if(controls){controls.stop();controls=null}$('scanner').s
 $('exportBtn').onclick=async()=>{let rows=await all();let data=[];for(let x of rows){let copy={...x,photo:x.photo?await blobData(x.photo):null};data.push(copy)}let blob=new Blob([JSON.stringify(data)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='mein-inventar-sicherung.json';a.click();URL.revokeObjectURL(a.href)};
 function blobData(b){return new Promise(r=>{let fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(b)})}
 $('importBtn').onclick=()=>$('importFile').click();$('importFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let data=JSON.parse(await f.text());for(let x of data){if(x.photo&&typeof x.photo==='string'){let b=await fetch(x.photo).then(r=>r.blob());x.photo=b}delete x.id;await put(x)}render();alert('Import abgeschlossen.')}catch(err){alert('Import fehlgeschlagen: Datei prüfen.')}};
-openDB().then(render).catch(()=>alert('Lokaler Speicher konnte nicht geöffnet werden.'));
+ 
+openDB().then(async () => {
+  const userId = await supabaseAnmelden();
+
+  if (userId) {
+    console.log('Supabase verbunden. Benutzer-ID:', userId);
+  } else {
+    console.warn('Supabase-Anmeldung nicht möglich.');
+  }
+
+  render();
+});
 if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
 </script>
 </body></html>
