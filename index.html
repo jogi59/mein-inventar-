@@ -442,6 +442,8 @@ openDB().then(async () => {
     if (userId) {
       status.textContent = '🟢 Supabase erfolgreich verbunden';
       status.style.background = '#e2f5e8';
+
+      await alleProdukteZuSupabaseUebertragen();
     } else {
       status.textContent = '🔴 Supabase-Verbindung fehlgeschlagen';
       status.style.background = '#ffe9e6';
@@ -449,10 +451,8 @@ openDB().then(async () => {
   } catch (error) {
     status.textContent = '🔴 Fehler bei der Supabase-Verbindung';
     status.style.background = '#ffe9e6';
+    console.error(error);
   }
 
   render();
 });
-if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
-</script>
-</body></html>
