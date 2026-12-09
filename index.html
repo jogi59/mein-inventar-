@@ -93,8 +93,41 @@ footer{color:#687971;font-size:12px;text-align:center;padding:18px}
 <footer>Deine Daten und Produktfotos werden lokal auf diesem Gerät gespeichert. Exportiere regelmäßig eine Sicherung.</footer>
 <script src="https://cdn.jsdelivr.net/npm/@zxing/browser@0.1.5/umd/zxing-browser.min.js"></script>
  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
- <script src="https://cdn.pushwoosh.com/webpush/v3/pushwoosh-web-notifications.js" async></script>
+ 
+ <script>
+const SUPABASE_URL = 'https://wdwecwfqswwrthwqigzy.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_t6jHKyWsSZVdd0CfsC4iYg_GDlaB8yw';
 
+const supabaseClient = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+let inventarUserId = null;
+
+async function supabaseAnmelden() {
+  const { data: sessionData } =
+    await supabaseClient.auth.getSession();
+
+  if (sessionData.session) {
+    inventarUserId = sessionData.session.user.id;
+    return inventarUserId;
+  }
+
+  const { data, error } =
+    await supabaseClient.auth.signInAnonymously();
+
+  if (error) {
+    console.error('Supabase Anmeldung fehlgeschlagen:', error);
+    return null;
+  }
+
+  inventarUserId = data.user.id;
+  return inventarUserId;
+}
+</script>
+ 
+ <script src="https://cdn.pushwoosh.com/webpush/v3/pushwoosh-web-notifications.js" async></script>
 <script>
 var Pushwoosh = Pushwoosh || [];
 
