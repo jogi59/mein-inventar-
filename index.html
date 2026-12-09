@@ -437,25 +437,30 @@ function blobData(b){return new Promise(r=>{let fr=new FileReader();fr.onload=()
 $('importBtn').onclick=()=>$('importFile').click();$('importFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let data=JSON.parse(await f.text());for(let x of data){if(x.photo&&typeof x.photo==='string'){let b=await fetch(x.photo).then(r=>r.blob());x.photo=b}delete x.id;await put(x)}render();alert('Import abgeschlossen.')}catch(err){alert('Import fehlgeschlagen: Datei prüfen.')}};
  
 openDB().then(async () => {
+
+  render();
+
   const status = $('connectionStatus');
 
   try {
-    const userId = await supabaseAnmelden();
+    const userId = await Promise.race([
+      supabaseAnmelden(),
+      new Promise((_, reject) =>
+        setTimeout(() => reject(new Error('Zeitüberschreitung')), 10000)
+      )
+    ]);
 
     if (userId) {
       status.textContent = '🟢 Supabase erfolgreich verbunden';
       status.style.background = '#e2f5e8';
 
-      await alleProdukteZuSupabaseUebertragen();
-    } else {
-      status.textContent = '🔴 Supabase-Verbindung fehlgeschlagen';
-      status.style.background = '#ffe9e6';
+      alleProdukteZuSupabaseUebertragen().catch(console.error);
     }
+
   } catch (error) {
-    status.textContent = '🔴 Fehler bei der Supabase-Verbindung';
-    status.style.background = '#ffe9e6';
-    console.error(error);
+    status.textContent = '🟠 App läuft – Supabase momentan nicht erreichbar';
+    status.style.background = '#fff2d9';
+    console.error('Supabase:', error);
   }
 
-  render();
 });
