@@ -7,10 +7,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <title>Mein Inventar</title>
 
-<button onclick="Pushwoosh.subscribe()">
-🔔 MHD-Benachrichtigungen aktivieren
-</button>
- 
+
 <style>
 :root{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#172b27;background:#f3f6f4}
 *{box-sizing:border-box}body{margin:0;padding:env(safe-area-inset-top) 14px env(safe-area-inset-bottom);max-width:760px;margin:auto}
@@ -45,6 +42,9 @@ footer{color:#687971;font-size:12px;text-align:center;padding:18px}
 </head>
 <body>
 <header><h1>📦 Mein Inventar</h1><p>Produkte, MHD und Stückzahlen im Blick</p></header>
+ <button onclick="Pushwoosh.subscribe()">
+🔔 MHD-Benachrichtigungen aktivieren
+</button>
 <section class="panel">
  <div class="stats"><div class="stat"><span>Produkte</span><b id="productCount">0</b></div><div class="stat"><span>Stück insgesamt</span><b id="pieceCount">0</b></div></div>
 </section>
