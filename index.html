@@ -482,6 +482,19 @@ openDB().then(async () => {
     ]);
 
     if (userId) {
+     if (userId) {
+
+  Pushwoosh.push(function(api) {
+    api.registerUser(userId)
+      .then(() => {
+        console.log('Pushwoosh mit Supabase verbunden');
+      })
+      .catch(error => {
+        console.error('Pushwoosh-Verknüpfung fehlgeschlagen:', error);
+      });
+  });
+
+  status.textContent = '🟢 Supabase erfolgreich verbunden';
       status.textContent = '🟢 Supabase erfolgreich verbunden';
       status.style.background = '#e2f5e8';
 
