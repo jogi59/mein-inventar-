@@ -429,7 +429,8 @@ async function lookupProduct(){
   $('scanStatus').textContent=e.message==='Nicht gefunden'?'Kein Produkt zu diesem EAN gefunden. Bitte Name und Hersteller manuell eintragen.':'Produktdaten konnten nicht geladen werden. Internetverbindung prüfen und Angaben manuell ergänzen.';
  }finally{$('lookupBtn').disabled=false}
 }
-$('lookupBtn').onclick=lookupProduct;$('scanBtn').onclick = async () => {
+$('lookupBtn').onclick=lookupProduct;
+$('scanBtn').onclick = async () => {
   if (!window.ZXingBrowser) {
     $('scanStatus').textContent =
       'Scanner-Bibliothek konnte nicht geladen werden. Bitte Barcode manuell eingeben.';
@@ -448,18 +449,14 @@ $('lookupBtn').onclick=lookupProduct;$('scanBtn').onclick = async () => {
       (result) => {
         if (result) {
           $('barcode').value = result.getText();
-          $('scanStatus').textContent =
-            'Barcode erkannt: ' + result.getText();
-
+          $('scanStatus').textContent = 'Barcode erkannt: ' + result.getText();
           stopScanner();
           lookupProduct();
         }
       }
     );
 
-    $('scanStatus').textContent =
-      'Barcode vor die Kamera halten.';
-
+    $('scanStatus').textContent = 'Barcode vor die Kamera halten.';
   } catch (e) {
     $('scanStatus').textContent =
       'Kamera nicht verfügbar. Bitte Berechtigung prüfen oder Barcode manuell eingeben.';
