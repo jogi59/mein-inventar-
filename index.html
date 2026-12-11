@@ -486,20 +486,9 @@ openDB().then(async () => {
   Pushwoosh.push(async function(api) {
   try {
     await api.registerUser(userId);
-
-    const pushUserId = await Pushwoosh.getUserId();
-    const subscribed = await Pushwoosh.isSubscribed();
-
-    alert(
-      'Pushwoosh-Diagnose\n\n' +
-      'Supabase-ID: ' + userId + '\n\n' +
-      'Pushwoosh-ID: ' + pushUserId + '\n\n' +
-      'Benachrichtigungen: ' +
-      (subscribed ? 'AKTIV' : 'NICHT AKTIV')
-    );
-
+    console.log('Pushwoosh erfolgreich verbunden');
   } catch (error) {
-    alert('Pushwoosh-Fehler: ' + error.message);
+    console.error('Pushwoosh-Verknüpfung fehlgeschlagen:', error);
   }
 });
 
