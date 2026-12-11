@@ -352,13 +352,35 @@ $('soonCount').textContent = soon.length;
       let remove=document.createElement('button');
       remove.className='danger';
       remove.textContent='Löschen';
-      remove.onclick=async()=>{
-        if(confirm('Produkt löschen?')){
-          await del(x.id);
-          render();
-        }
-      };
+remove.onclick = async () => {
+  if (confirm('Produkt löschen?')) {
 
+    try {
+      if (!inventarUserId) {
+        throw new Error('Supabase nicht verbunden');
+      }
+
+      const { error } = await supabaseClient
+        .from('mhd_erinnerungen')
+        .delete()
+        .eq('user_id', inventarUserId)
+        .eq('produkt_id', String(x.id));
+
+      if (error) throw error;
+
+      await del(x.id);
+      render();
+
+    } catch (error) {
+      console.error('Löschen fehlgeschlagen:', error);
+
+      alert(
+        'Produkt konnte nicht vollständig gelöscht werden. ' +
+        'Bitte Internetverbindung prüfen und erneut versuchen.'
+      );
+    }
+  }
+};
       qty.append(minus,n,plus,remove);
       d.append(qty);
       el.append(img,d);
