@@ -354,17 +354,8 @@ async function inventarFotoHochladen(produkt) {
     throw error;
   }
 
-  return fotoPfad;
+    return fotoPfad;
 }
-
-  if (error) {
-    console.error('Foto-Upload fehlgeschlagen:', error);
-    throw error;
-  }
-
-  return fotoPfad;
-}  
-
 
 async function inventarFotoHerunterladen(fotoPfad) {
 
