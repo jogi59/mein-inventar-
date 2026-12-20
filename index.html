@@ -1073,22 +1073,13 @@ $('soonCount').textContent = soon.length;
       let qty=document.createElement('div');
       qty.className='qty';
 
-     let minus=document.createElement('button');
-minus.className='secondary';
-minus.textContent='−';
+           let minus=document.createElement('button');
+      minus.className='secondary';
+      minus.textContent='−';
 
-minus.onclick = async () => {
-  await inventarStueckzahlAendern(x, -1);
-};
-
-let plus=document.createElement('button');
-plus.className='secondary';
-plus.textContent='+';
-
-plus.onclick = async () => {
-  await inventarStueckzahlAendern(x, 1);
-};
-
+      minus.onclick = async () => {
+        await inventarStueckzahlAendern(x, -1);
+      };
 
       let n=document.createElement('span');
       n.textContent=x.qty+' St.';
@@ -1096,10 +1087,9 @@ plus.onclick = async () => {
       let plus=document.createElement('button');
       plus.className='secondary';
       plus.textContent='+';
-      plus.onclick=async()=>{
-        x.qty=Number(x.qty)+1;
-        await put(x);
-        render();
+
+      plus.onclick = async () => {
+        await inventarStueckzahlAendern(x, 1);
       };
 
       let remove=document.createElement('button');
