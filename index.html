@@ -631,6 +631,67 @@ async function inventarBestandPruefen() {
   };
 }
 
+let erstuebertragungLaeuft = false;
+
+async function inventarErstuebertragung() {
+
+  if (erstuebertragungLaeuft) {
+    alert('Übertragung läuft bereits.');
+    return;
+  }
+
+  erstuebertragungLaeuft = true;
+
+  try {
+
+    const bestand = await inventarBestandPruefen();
+
+    if (!confirm(
+      bestand.nurLokal.length +
+      ' Produkte zu Supabase übertragen?'
+    )) {
+      return;
+    }
+
+    let erfolgreich = 0;
+    let fehlgeschlagen = [];
+
+    for (const produkt of bestand.nurLokal) {
+
+      try {
+
+        await inventarProduktHochladen(produkt);
+
+        erfolgreich++;
+
+      } catch (error) {
+
+        fehlgeschlagen.push(
+          produkt.name + ': ' + error.message
+        );
+
+        console.error(error);
+      }
+    }
+
+    alert(
+      'ERSTÜBERTRAGUNG\n\n' +
+      'Erfolgreich: ' + erfolgreich + '\n' +
+      'Fehlgeschlagen: ' + fehlgeschlagen.length +
+      '\n\n' + fehlgeschlagen.join('\n')
+    );
+
+  } catch (error) {
+
+    alert('Fehler: ' + error.message);
+
+  } finally {
+
+    erstuebertragungLaeuft = false;
+
+  }
+}
+
 async function mhdZuSupabaseSpeichern(produkt) {
   if (!inventarUserId || !produkt.mhd) return false;
 
