@@ -1299,57 +1299,75 @@ remove.onclick = async () => {
 
 $('photo').onchange=async e=>{let f=e.target.files[0];if(!f)return;photoBlob=await createImageBitmap(f).then(bitmap=>{let c=document.createElement('canvas'),scale=Math.min(1,900/bitmap.width);c.width=bitmap.width*scale;c.height=bitmap.height*scale;c.getContext('2d').drawImage(bitmap,0,0,c.width,c.height);return new Promise(r=>c.toBlob(r,'image/jpeg',.78))});$('scanStatus').textContent='Foto ausgewählt.'};
 $('saveBtn').onclick = async () => {
-  let name = $('name').value.trim();
-  let qty = Number($('qty').value);
-
-  if (!name || !Number.isInteger(qty) || qty < 1) {
-    alert('Bitte Produktname und gültige Stückzahl eingeben.');
-    return;
-  }
-
-let produkt = {
-    id: crypto.randomUUID(),
-    name,
-    manufacturer: $('manufacturer').value.trim(),
-    barcode: $('barcode').value.trim(),
-    mhd: $('mhd').value,
-    qty,
-    photo: photoBlob
-  };
-
-    produkt.syncAusstehend = true;
-
-  const id = await put(produkt);
-  produkt.id = id;
 
   try {
 
-    const cloud =
-      await inventarProduktHochladen(produkt);
+    await inventarGeschuetzterVorgang(async () => {
 
-    produkt.version = Number(cloud.version);
-    produkt.fotoPfad = cloud.foto_pfad || null;
-    produkt.geaendertAm = cloud.geaendert_am;
-    produkt.syncAusstehend = false;
+      let name = $('name').value.trim();
+      let qty = Number($('qty').value);
 
-    await put(produkt);
+      if (!name || !Number.isInteger(qty) || qty < 1) {
+        alert('Bitte Produktname und gültige Stückzahl eingeben.');
+        return;
+      }
+
+      let produkt = {
+        id: crypto.randomUUID(),
+        name,
+        manufacturer: $('manufacturer').value.trim(),
+        barcode: $('barcode').value.trim(),
+        mhd: $('mhd').value,
+        qty,
+        photo: photoBlob,
+        syncAusstehend: true
+      };
+
+      const id = await put(produkt);
+      produkt.id = id;
+
+      try {
+
+        const cloud =
+          await inventarProduktHochladen(produkt);
+
+        produkt.version = Number(cloud.version);
+        produkt.fotoPfad = cloud.foto_pfad || null;
+        produkt.geaendertAm = cloud.geaendert_am;
+        produkt.syncAusstehend = false;
+
+        await put(produkt);
+
+      } catch (error) {
+
+        console.error(
+          'Synchronisierung fehlgeschlagen:', error
+        );
+
+        alert(
+          'Produkt lokal gespeichert. ' +
+          'Cloud-Übertragung steht noch aus.'
+        );
+
+      }
+
+      ['name', 'manufacturer', 'barcode', 'mhd']
+        .forEach(id => $(id).value = '');
+
+      $('qty').value = 1;
+      $('photo').value = '';
+      photoBlob = null;
+
+      await render();
+
+    });
 
   } catch (error) {
 
-    console.error('Synchronisierung fehlgeschlagen:', error);
-
-    alert(
-      'Produkt lokal gespeichert. ' +
-      'Cloud-Übertragung steht noch aus.'
-    );
+    console.error('Produktspeicherung:', error);
+    alert(error.message);
 
   }
-  ['name', 'manufacturer', 'barcode', 'mhd'].forEach(id => $(id).value = '');
-  $('qty').value = 1;
-  $('photo').value = '';
-  photoBlob = null;
-
-  render();
 };
 $('search').oninput=render;document.querySelectorAll('.filter').forEach(b=>b.onclick=()=>{activeFilter=b.dataset.filter;render()});
 
