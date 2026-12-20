@@ -698,6 +698,62 @@ async function inventarErstuebertragung() {
   }
 }
 
+async function inventarFotoDownloadTest() {
+
+  try {
+
+    const produkte =
+      await inventarProdukteHerunterladen();
+
+    const mitFoto = produkte.filter(
+      p => p.foto_pfad && !p.geloescht_am
+    );
+
+    let erfolgreich = 0;
+    let fehler = [];
+
+    for (const produkt of mitFoto) {
+
+      try {
+
+        const foto =
+          await inventarFotoHerunterladen(
+            produkt.foto_pfad
+          );
+
+        if (!foto || foto.size === 0) {
+          throw new Error('Foto ist leer.');
+        }
+
+        const bitmap = await createImageBitmap(foto);
+        bitmap.close();
+
+        erfolgreich++;
+
+      } catch (error) {
+
+        fehler.push(
+          produkt.produktname + ': ' + error.message
+        );
+
+      }
+    }
+
+    alert(
+      'FOTO-DOWNLOAD-TEST\n\n' +
+      'Fotos vorhanden: ' + mitFoto.length + '\n' +
+      'Erfolgreich: ' + erfolgreich + '\n' +
+      'Fehlgeschlagen: ' + fehler.length +
+      '\n\n' + fehler.join('\n')
+    );
+
+  } catch (error) {
+
+    alert('Fehler: ' + error.message);
+
+  }
+}
+  
 async function mhdZuSupabaseSpeichern(produkt) {
   if (!inventarUserId || !produkt.mhd) return false;
 
