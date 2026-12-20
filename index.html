@@ -1036,7 +1036,8 @@ openDB().then(async () => {
     }
 
   } catch (error) {
-    status.textContent = '🟠 App läuft – Supabase momentan nicht erreichbar';
+    status.textContent = '🔴 Supabase-Fehler: ' +
+  (error.message || String(error));
     status.style.background = '#fff2d9';
     console.error('Supabase:', error);
   }
