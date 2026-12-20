@@ -51,6 +51,30 @@ footer{color:#687971;font-size:12px;text-align:center;padding:18px}
         width:100%;margin-top:10px;">
   👤 Gemeinsames Inventar-Konto einrichten
 </button>
+
+<div style="margin-top:15px;padding:12px;
+            background:#e8f0ec;border-radius:10px;">
+
+  <label for="inventarPasswort">
+    🔐 Gemeinsames Passwort festlegen
+  </label>
+
+  <input type="password"
+         id="inventarPasswort"
+         autocomplete="new-password"
+         minlength="12"
+         placeholder="Mindestens 12 Zeichen"
+         style="width:100%;padding:12px;margin-top:8px;">
+
+  <button onclick="inventarPasswortSpeichern()"
+          style="background:#183b35;color:white;
+          padding:12px;border:0;border-radius:10px;
+          width:100%;margin-top:10px;">
+    🔐 Passwort speichern
+  </button>
+
+</div>
+ 
  <p id="connectionStatus" style="
   background:#e8efeb;
   color:#183b35;
