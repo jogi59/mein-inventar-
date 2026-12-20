@@ -360,7 +360,44 @@ async function inventarFotoHerunterladen(fotoPfad) {
 
   return data;
 }
-  
+
+async function inventarProduktHochladen(produkt) {
+
+  if (!inventarUserId) {
+    throw new Error('Supabase nicht verbunden.');
+  }
+
+  if (produkt.id == null) {
+    throw new Error('Produkt-ID fehlt.');
+  }
+
+  const fotoPfad =
+    await inventarFotoHochladen(produkt);
+
+  const { error } = await supabaseClient
+    .from('inventar_produkte')
+    .upsert({
+      user_id: inventarUserId,
+      produkt_id: String(produkt.id),
+      produktname: produkt.name,
+      hersteller: produkt.manufacturer || null,
+      barcode: produkt.barcode || null,
+      mhd: produkt.mhd || null,
+      stueckzahl: Number(produkt.qty),
+      foto_pfad: fotoPfad,
+      geaendert_am: new Date().toISOString()
+    }, {
+      onConflict: 'user_id,produkt_id'
+    });
+
+  if (error) {
+    console.error('Produkt-Upload fehlgeschlagen:', error);
+    throw error;
+  }
+
+  return true;
+}
+
 async function mhdZuSupabaseSpeichern(produkt) {
   if (!inventarUserId || !produkt.mhd) return false;
 
