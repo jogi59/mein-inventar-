@@ -476,6 +476,42 @@ async function inventarStueckzahlAktualisieren(produkt) {
   return data;
 }
 
+async function inventarProduktLoeschen(produkt) {
+
+  if (!inventarUserId) {
+    throw new Error('Supabase nicht verbunden.');
+  }
+
+  if (!Number.isSafeInteger(produkt.version) ||
+      produkt.version < 1) {
+    throw new Error('Produktversion fehlt.');
+  }
+
+  const { data, error } = await supabaseClient
+    .from('inventar_produkte')
+    .update({
+      geloescht_am: new Date().toISOString()
+    })
+    .eq('user_id', inventarUserId)
+    .eq('produkt_id', String(produkt.id))
+    .eq('version', produkt.version)
+    .is('geloescht_am', null)
+    .select()
+    .maybeSingle();
+
+  if (error) {
+    throw error;
+  }
+
+  if (!data) {
+    throw new Error(
+      'Produkt wurde zwischenzeitlich geändert oder gelöscht.'
+    );
+  }
+
+  return data;
+}
+  
 async function mhdZuSupabaseSpeichern(produkt) {
   if (!inventarUserId || !produkt.mhd) return false;
 
