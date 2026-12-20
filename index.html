@@ -178,6 +178,42 @@ async function inventarKontoVerknuepfen() {
   }
 }
 
+  async function inventarPasswortSpeichern() {
+  const passwort = document.getElementById('inventarPasswort').value;
+
+  if (passwort.length < 12) {
+    alert('Bitte mindestens 12 Zeichen verwenden.');
+    return;
+  }
+
+  try {
+    const { data, error } =
+      await supabaseClient.auth.getUser();
+
+    if (error) throw error;
+
+    if (!data.user || data.user.is_anonymous ||
+        data.user.id !== inventarUserId ||
+        !data.user.email_confirmed_at) {
+      throw new Error('Benutzerkonto nicht bestätigt.');
+    }
+
+    const { error: passwortError } =
+      await supabaseClient.auth.updateUser({
+        password: passwort
+      });
+
+    if (passwortError) throw passwortError;
+
+    document.getElementById('inventarPasswort').value = '';
+
+    alert('Passwort erfolgreich gespeichert.');
+
+  } catch (error) {
+    alert('Fehler: ' + error.message);
+  }
+}
+
 async function mhdZuSupabaseSpeichern(produkt) {
   if (!inventarUserId || !produkt.mhd) return false;
 
