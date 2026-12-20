@@ -1076,11 +1076,13 @@ $('soonCount').textContent = soon.length;
       let minus=document.createElement('button');
       minus.className='secondary';
       minus.textContent='−';
-      minus.onclick=async()=>{
-        x.qty=Math.max(0,Number(x.qty)-1);
-        await put(x);
-        render();
-      };
+      minus.onclick = async () => {
+  await inventarStueckzahlAendern(x, -1);
+};
+
+plus.onclick = async () => {
+  await inventarStueckzahlAendern(x, 1);
+};
 
       let n=document.createElement('span');
       n.textContent=x.qty+' St.';
