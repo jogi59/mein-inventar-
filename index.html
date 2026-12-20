@@ -309,7 +309,34 @@ async function inventarEinloggen() {
     alert('Anmeldung fehlgeschlagen: ' + error.message);
   }
 }  
-  
+
+async function inventarFotoHochladen(produkt) {
+
+  if (!inventarUserId) {
+    throw new Error('Supabase nicht verbunden.');
+  }
+
+  if (!produkt.photo) {
+    return null;
+  }
+
+  const fotoPfad =
+    inventarUserId + '/' + String(produkt.id) + '.jpg';
+
+  const { error } = await supabaseClient.storage
+    .from('inventar-fotos')
+    .upload(fotoPfad, produkt.photo, {
+      contentType: 'image/jpeg',
+      upsert: true
+    });
+
+  if (error) {
+    console.error('Foto-Upload fehlgeschlagen:', error);
+    throw error;
+  }
+
+  return fotoPfad;
+}  
 
 async function mhdZuSupabaseSpeichern(produkt) {
   if (!inventarUserId || !produkt.mhd) return false;
