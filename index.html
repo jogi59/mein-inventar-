@@ -1266,9 +1266,14 @@ $('soonCount').textContent = soon.length;
       plus.textContent='+';
 
       plus.onclick = async () => {
-        await inventarStueckzahlAendern(x, 1);
-      };
-
+  try {
+    await inventarGeschuetzterVorgang(
+      () => inventarStueckzahlAendern(x, 1)
+    );
+  } catch (error) {
+    alert(error.message);
+  }
+};
       let remove=document.createElement('button');
       remove.className='danger';
       remove.textContent='Löschen';
