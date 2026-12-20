@@ -578,7 +578,8 @@ $('saveBtn').onclick = async () => {
     return;
   }
 
-  let produkt = {
+let produkt = {
+    id: crypto.randomUUID(),
     name,
     manufacturer: $('manufacturer').value.trim(),
     barcode: $('barcode').value.trim(),
