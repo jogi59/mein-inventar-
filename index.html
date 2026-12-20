@@ -429,15 +429,7 @@ async function inventarProduktHochladen(produkt) {
     throw error;
   }
 
-  return data;
-}
-
-  if (error) {
-    console.error('Produkt-Upload fehlgeschlagen:', error);
-    throw error;
-  }
-
-  return true;
+    return data;
 }
 
 async function inventarProdukteHerunterladen() {
