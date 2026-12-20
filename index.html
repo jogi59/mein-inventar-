@@ -105,6 +105,23 @@ footer{color:#687971;font-size:12px;text-align:center;padding:18px}
   </button>
 
 </div>
+
+<button onclick="inventarBestandPruefen()
+  .then(ergebnis => alert(
+    'BESTANDSABGLEICH\n\n' +
+    'Nur auf dem iPhone: ' +
+    ergebnis.nurLokal.length + '\n' +
+    'Nur in Supabase: ' +
+    ergebnis.nurCloud.length + '\n' +
+    'Auf beiden vorhanden: ' +
+    ergebnis.aufBeiden.length + '\n' +
+    'Als gelöscht markiert: ' +
+    ergebnis.geloescht.length
+  ))
+  .catch(error => alert('Fehler: ' + error.message))"
+  style="width:100%;margin-top:10px;background:#315b85;">
+  🔄 Bestandsabgleich testen
+</button>
  
  <p id="connectionStatus" style="
   background:#e8efeb;
