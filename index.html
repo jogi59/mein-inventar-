@@ -545,7 +545,43 @@ async function inventarProduktLoeschen(produkt) {
 
   return data;
 }
-  
+
+async function inventarProduktUmwandeln(datensatz, lokal = null) {
+
+  let photo = null;
+
+  if (datensatz.foto_pfad) {
+
+    if (lokal &&
+        lokal.fotoPfad === datensatz.foto_pfad &&
+        lokal.photo) {
+
+      photo = lokal.photo;
+
+    } else {
+
+      photo = await inventarFotoHerunterladen(
+        datensatz.foto_pfad
+      );
+
+    }
+  }
+
+  return {
+    id: lokal ? lokal.id : datensatz.produkt_id,
+    name: datensatz.produktname,
+    manufacturer: datensatz.hersteller || '',
+    barcode: datensatz.barcode || '',
+    mhd: datensatz.mhd || '',
+    qty: Number(datensatz.stueckzahl),
+    photo: photo,
+    fotoPfad: datensatz.foto_pfad || null,
+    version: Number(datensatz.version),
+    geaendertAm: datensatz.geaendert_am,
+    geloeschtAm: datensatz.geloescht_am || null
+  };
+}
+
 async function mhdZuSupabaseSpeichern(produkt) {
   if (!inventarUserId || !produkt.mhd) return false;
 
