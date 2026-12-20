@@ -759,6 +759,65 @@ async function inventarFotoDownloadTest() {
 
   }
 }
+
+async function inventarVersionenUebernehmen() {
+
+  const lokaleProdukte = await all();
+
+  const cloudProdukte =
+    await inventarProdukteHerunterladen();
+
+  const cloudMap = new Map(
+    cloudProdukte.map(p => [
+      String(p.produkt_id), p
+    ])
+  );
+
+  let anzahl = 0;
+
+  for (const produkt of lokaleProdukte) {
+
+    const cloud = cloudMap.get(
+      String(produkt.id)
+    );
+
+    if (!cloud || cloud.geloescht_am) {
+      continue;
+    }
+
+    if (produkt.name !== cloud.produktname ||
+        Number(produkt.qty) !== Number(cloud.stueckzahl) ||
+        (produkt.mhd || '') !== (cloud.mhd || '') ||
+        (produkt.manufacturer || '') !== (cloud.hersteller || '') ||
+        (produkt.barcode || '') !== (cloud.barcode || '')) {
+
+      throw new Error(
+        'Produktdaten unterscheiden sich: ' + produkt.name
+      );
+    }
+  }
+
+  for (const produkt of lokaleProdukte) {
+
+    const cloud = cloudMap.get(
+      String(produkt.id)
+    );
+
+    if (!cloud || cloud.geloescht_am) {
+      continue;
+    }
+
+    produkt.version = Number(cloud.version);
+    produkt.fotoPfad = cloud.foto_pfad || null;
+    produkt.geaendertAm = cloud.geaendert_am;
+
+    await put(produkt);
+
+    anzahl++;
+  }
+
+  return anzahl;
+}
   
 async function mhdZuSupabaseSpeichern(produkt) {
   if (!inventarUserId || !produkt.mhd) return false;
