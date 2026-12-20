@@ -321,14 +321,24 @@ async function inventarFotoHochladen(produkt) {
   }
 
   const fotoPfad =
-    inventarUserId + '/' + String(produkt.id) + '.jpg';
+    inventarUserId + '/' +
+    String(produkt.id) + '/' +
+    crypto.randomUUID() + '.jpg';
 
   const { error } = await supabaseClient.storage
     .from('inventar-fotos')
     .upload(fotoPfad, produkt.photo, {
       contentType: 'image/jpeg',
-      upsert: true
+      upsert: false
     });
+
+  if (error) {
+    console.error('Foto-Upload fehlgeschlagen:', error);
+    throw error;
+  }
+
+  return fotoPfad;
+}
 
   if (error) {
     console.error('Foto-Upload fehlgeschlagen:', error);
