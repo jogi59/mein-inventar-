@@ -935,6 +935,30 @@ async function inventarProduktGemeinsamLoeschen(produkt) {
   }
 }
 
+let inventarVorgangLaeuft = false;
+
+async function inventarGeschuetzterVorgang(funktion) {
+
+  if (inventarVorgangLaeuft) {
+    throw new Error(
+      'Eine Synchronisierung läuft bereits. ' +
+      'Bitte kurz warten.'
+    );
+  }
+
+  inventarVorgangLaeuft = true;
+
+  try {
+
+    return await funktion();
+
+  } finally {
+
+    inventarVorgangLaeuft = false;
+
+  }
+}
+  
 let bestandsSynchronisierungLaeuft = false;
 
 async function inventarCloudBestandUebernehmen() {
