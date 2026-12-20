@@ -398,6 +398,42 @@ async function inventarProduktHochladen(produkt) {
   return true;
 }
 
+async function inventarProdukteHerunterladen() {
+
+  if (!inventarUserId) {
+    throw new Error('Supabase nicht verbunden.');
+  }
+
+  const produkte = [];
+  const seitengroesse = 500;
+  let start = 0;
+
+  while (true) {
+
+    const { data, error } = await supabaseClient
+      .from('inventar_produkte')
+      .select('*')
+      .eq('user_id', inventarUserId)
+      .order('produkt_id', { ascending: true })
+      .range(start, start + seitengroesse - 1);
+
+    if (error) {
+      console.error('Produkt-Download fehlgeschlagen:', error);
+      throw error;
+    }
+
+    produkte.push(...data);
+
+    if (data.length < seitengroesse) {
+      break;
+    }
+
+    start += seitengroesse;
+  }
+
+  return produkte;
+}
+
 async function mhdZuSupabaseSpeichern(produkt) {
   if (!inventarUserId || !produkt.mhd) return false;
 
