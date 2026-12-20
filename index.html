@@ -916,6 +916,98 @@ async function inventarProduktGemeinsamLoeschen(produkt) {
 
   }
 }
+
+let bestandsSynchronisierungLaeuft = false;
+
+async function inventarCloudBestandUebernehmen() {
+
+  if (bestandsSynchronisierungLaeuft) return;
+
+  if (!inventarUserId) {
+    throw new Error('Supabase nicht verbunden.');
+  }
+
+  bestandsSynchronisierungLaeuft = true;
+
+  try {
+
+    const lokaleProdukte = await all();
+
+    const cloudProdukte =
+      await inventarProdukteHerunterladen();
+
+    const lokaleMap = new Map(
+      lokaleProdukte.map(p => [String(p.id), p])
+    );
+
+    let neu = 0;
+    let aktualisiert = 0;
+    let geloescht = 0;
+    let unveraendert = 0;
+    let uebersprungen = 0;
+
+    for (const cloud of cloudProdukte) {
+
+      const lokal = lokaleMap.get(
+        String(cloud.produkt_id)
+      );
+
+      if (lokal && lokal.syncAusstehend) {
+        uebersprungen++;
+        continue;
+      }
+
+      if (cloud.geloescht_am) {
+
+        if (lokal) {
+          await del(lokal.id);
+          geloescht++;
+        }
+
+        continue;
+      }
+
+      if (!lokal) {
+
+        const produkt =
+          await inventarProduktUmwandeln(cloud);
+
+        await put(produkt);
+        neu++;
+
+      } else if (
+        Number(cloud.version) > Number(lokal.version)
+      ) {
+
+        const produkt =
+          await inventarProduktUmwandeln(cloud, lokal);
+
+        await put(produkt);
+        aktualisiert++;
+
+      } else {
+
+        unveraendert++;
+
+      }
+    }
+
+    await render();
+
+    return {
+      neu,
+      aktualisiert,
+      geloescht,
+      unveraendert,
+      uebersprungen
+    };
+
+  } finally {
+
+    bestandsSynchronisierungLaeuft = false;
+
+  }
+}
   
 async function mhdZuSupabaseSpeichern(produkt) {
   if (!inventarUserId || !produkt.mhd) return false;
