@@ -1278,7 +1278,13 @@ $('soonCount').textContent = soon.length;
       remove.className='danger';
       remove.textContent='Löschen';
 remove.onclick = async () => {
-  await inventarProduktGemeinsamLoeschen(x);
+  try {
+    await inventarGeschuetzterVorgang(
+      () => inventarProduktGemeinsamLoeschen(x)
+    );
+  } catch (error) {
+    alert(error.message);
+  }
 };
       qty.append(minus,n,plus,remove);
       d.append(qty);
