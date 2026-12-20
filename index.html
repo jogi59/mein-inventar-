@@ -181,18 +181,28 @@ async function supabaseAnmelden() {
 
   if (sessionError) throw sessionError;
 
-  if (sessionData.session) {
+  const loginFenster =
+    document.getElementById('inventarLogin');
+
+  if (sessionData.session &&
+      sessionData.session.user.is_anonymous === false) {
+
     inventarUserId = sessionData.session.user.id;
+
+    if (loginFenster) {
+      loginFenster.style.display = 'none';
+    }
+
     return inventarUserId;
   }
 
-  const { data, error } =
-    await supabaseClient.auth.signInAnonymously();
+  inventarUserId = null;
 
-  if (error) throw error;
+  if (loginFenster) {
+    loginFenster.style.display = 'block';
+  }
 
-  inventarUserId = data.user.id;
-  return inventarUserId;
+  return null;
 }
 async function inventarKontoVerknuepfen() {
   try {
