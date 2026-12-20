@@ -371,12 +371,30 @@ async function inventarProduktHochladen(produkt) {
     throw new Error('Produkt-ID fehlt.');
   }
 
+  const { data: vorhanden, error: pruefFehler } =
+    await supabaseClient
+      .from('inventar_produkte')
+      .select('*')
+      .eq('user_id', inventarUserId)
+      .eq('produkt_id', String(produkt.id))
+      .maybeSingle();
+
+  if (pruefFehler) {
+    throw pruefFehler;
+  }
+
+  if (vorhanden) {
+    throw new Error(
+      'Produkt-ID ist bereits in Supabase vorhanden.'
+    );
+  }
+
   const fotoPfad =
     await inventarFotoHochladen(produkt);
 
-  const { error } = await supabaseClient
+  const { data, error } = await supabaseClient
     .from('inventar_produkte')
-    .upsert({
+    .insert({
       user_id: inventarUserId,
       produkt_id: String(produkt.id),
       produktname: produkt.name,
@@ -384,11 +402,17 @@ async function inventarProduktHochladen(produkt) {
       barcode: produkt.barcode || null,
       mhd: produkt.mhd || null,
       stueckzahl: Number(produkt.qty),
-      foto_pfad: fotoPfad,
-      geaendert_am: new Date().toISOString()
-    }, {
-      onConflict: 'user_id,produkt_id'
-    });
+      foto_pfad: fotoPfad
+    })
+    .select()
+    .single();
+
+  if (error) {
+    throw error;
+  }
+
+  return data;
+}
 
   if (error) {
     console.error('Produkt-Upload fehlgeschlagen:', error);
