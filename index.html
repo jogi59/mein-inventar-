@@ -1249,8 +1249,14 @@ $('soonCount').textContent = soon.length;
       minus.textContent='−';
 
       minus.onclick = async () => {
-        await inventarStueckzahlAendern(x, -1);
-      };
+  try {
+    await inventarGeschuetzterVorgang(
+      () => inventarStueckzahlAendern(x, -1)
+    );
+  } catch (error) {
+    alert(error.message);
+  }
+};
 
       let n=document.createElement('span');
       n.textContent=x.qty+' St.';
