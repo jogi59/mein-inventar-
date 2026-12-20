@@ -338,6 +338,29 @@ async function inventarFotoHochladen(produkt) {
   return fotoPfad;
 }  
 
+
+async function inventarFotoHerunterladen(fotoPfad) {
+
+  if (!inventarUserId) {
+    throw new Error('Supabase nicht verbunden.');
+  }
+
+  if (!fotoPfad) {
+    return null;
+  }
+
+  const { data, error } = await supabaseClient.storage
+    .from('inventar-fotos')
+    .download(fotoPfad);
+
+  if (error) {
+    console.error('Foto-Download fehlgeschlagen:', error);
+    throw error;
+  }
+
+  return data;
+}
+  
 async function mhdZuSupabaseSpeichern(produkt) {
   if (!inventarUserId || !produkt.mhd) return false;
 
