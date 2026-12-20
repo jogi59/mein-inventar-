@@ -145,6 +145,24 @@ footer{color:#687971;font-size:12px;text-align:center;padding:18px}
   background:#315b85;color:white;">
   🔢 Produktversionen übernehmen
 </button>
+
+<button onclick="inventarCloudBestandUebernehmen()
+  .then(ergebnis => {
+    if (!ergebnis) return;
+    alert(
+      'CLOUD-BESTANDSÜBERNAHME\n\n' +
+      'Neu: ' + ergebnis.neu + '\n' +
+      'Aktualisiert: ' + ergebnis.aktualisiert + '\n' +
+      'Gelöscht: ' + ergebnis.geloescht + '\n' +
+      'Unverändert: ' + ergebnis.unveraendert + '\n' +
+      'Übersprungen: ' + ergebnis.uebersprungen
+    );
+  })
+  .catch(error => alert('Fehler: ' + error.message))"
+  style="width:100%;margin-top:10px;
+  background:#315b85;color:white;">
+  ☁️ Cloud-Bestand übernehmen
+</button>
  
  <p id="connectionStatus" style="
   background:#e8efeb;
