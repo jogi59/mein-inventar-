@@ -879,6 +879,43 @@ async function inventarStueckzahlAendern(produkt, aenderung) {
 
   }
 }
+
+let produktLoeschungLaeuft = false;
+
+async function inventarProduktGemeinsamLoeschen(produkt) {
+
+  if (produktLoeschungLaeuft) return;
+
+  if (!confirm(
+    'Produkt "' + produkt.name +
+    '" auf allen Geräten löschen?'
+  )) return;
+
+  produktLoeschungLaeuft = true;
+
+  try {
+
+    await inventarProduktLoeschen(produkt);
+
+    await del(produkt.id);
+
+    await render();
+
+  } catch (error) {
+
+    console.error('Produktlöschung:', error);
+
+    alert(
+      'Produkt konnte nicht vollständig gelöscht werden.\n\n' +
+      error.message
+    );
+
+  } finally {
+
+    produktLoeschungLaeuft = false;
+
+  }
+}
   
 async function mhdZuSupabaseSpeichern(produkt) {
   if (!inventarUserId || !produkt.mhd) return false;
