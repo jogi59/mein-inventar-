@@ -133,7 +133,44 @@ async function supabaseAnmelden() {
   inventarUserId = data.user.id;
   return inventarUserId;
 }
+async function inventarKontoVerknuepfen() {
+  try {
+    const { data: sessionData, error: sessionError } =
+      await supabaseClient.auth.getSession();
 
+    if (sessionError) throw sessionError;
+
+    if (!sessionData.session) {
+      alert('Keine bestehende Anmeldung gefunden.');
+      return;
+    }
+
+    if (!sessionData.session.user.is_anonymous) {
+      alert('Das Konto ist bereits dauerhaft registriert.');
+      return;
+    }
+
+    const email = prompt('Bitte deine E-Mail-Adresse eingeben:');
+
+    if (!email || !email.trim()) return;
+
+    const { error } = await supabaseClient.auth.updateUser(
+      {
+        email: email.trim()
+      },
+      {
+        emailRedirectTo: 'https://jogi59.github.io/mein-inventar-/'
+      }
+    );
+
+    if (error) throw error;
+
+    alert('Bitte bestätige deine E-Mail-Adresse über die erhaltene E-Mail.');
+
+  } catch (error) {
+    alert('Fehler: ' + error.message);
+  }
+}
 
 async function mhdZuSupabaseSpeichern(produkt) {
   if (!inventarUserId || !produkt.mhd) return false;
