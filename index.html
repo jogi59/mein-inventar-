@@ -829,6 +829,56 @@ async function inventarVersionenUebernehmen() {
 
   return anzahl;
 }
+
+let stueckzahlSynchronisierungLaeuft = false;
+
+async function inventarStueckzahlAendern(produkt, aenderung) {
+
+  if (stueckzahlSynchronisierungLaeuft) return;
+
+  stueckzahlSynchronisierungLaeuft = true;
+
+  try {
+
+    const neueStueckzahl = Math.max(
+      0, Number(produkt.qty) + aenderung
+    );
+
+    if (neueStueckzahl === Number(produkt.qty)) {
+      return;
+    }
+
+    const aktualisiert = {
+      ...produkt,
+      qty: neueStueckzahl
+    };
+
+    const cloud =
+      await inventarStueckzahlAktualisieren(aktualisiert);
+
+    aktualisiert.qty = Number(cloud.stueckzahl);
+    aktualisiert.version = Number(cloud.version);
+    aktualisiert.geaendertAm = cloud.geaendert_am;
+
+    await put(aktualisiert);
+
+    await render();
+
+  } catch (error) {
+
+    console.error('Stückzahl-Synchronisierung:', error);
+
+    alert(
+      'Stückzahl konnte nicht synchronisiert werden.\n\n' +
+      error.message
+    );
+
+  } finally {
+
+    stueckzahlSynchronisierungLaeuft = false;
+
+  }
+}
   
 async function mhdZuSupabaseSpeichern(produkt) {
   if (!inventarUserId || !produkt.mhd) return false;
