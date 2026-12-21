@@ -2296,6 +2296,97 @@ async function inventarSyncLoeschungAusfuehren(
   return data;
 
 }
+
+async function inventarWarteschlangeVerarbeiten() {
+
+  const userId =
+    await inventarCloudKontoPruefen();
+
+  const warteschlange =
+    await inventarWarteschlangeLesen();
+
+  let erfolgreich = 0;
+  let fehlgeschlagen = 0;
+
+  const fehler = [];
+
+  for (const vorgang of warteschlange) {
+
+    try {
+
+      if (vorgang.userId !== userId) {
+        throw new Error(
+          'Vorgang gehört zu einem anderen Konto.'
+        );
+      }
+
+      switch (vorgang.typ) {
+
+        case 'anlegen':
+
+          await inventarSyncAnlageAusfuehren(
+            vorgang
+          );
+
+          break;
+
+        case 'stueckzahl':
+
+          await inventarSyncStueckzahlAusfuehren(
+            vorgang
+          );
+
+          break;
+
+        case 'loeschen':
+
+          await inventarSyncLoeschungAusfuehren(
+            vorgang
+          );
+
+          break;
+
+        default:
+
+          throw new Error(
+            'Unbekannter Synchronisierungstyp.'
+          );
+
+      }
+
+      erfolgreich++;
+
+    } catch (error) {
+
+      fehlgeschlagen++;
+
+      fehler.push({
+        vorgangId: vorgang.id,
+        produktId: vorgang.produktId,
+        meldung: error.message || String(error)
+      });
+
+      console.error(
+        'Nachübertragung fehlgeschlagen:',
+        error
+      );
+
+    }
+
+  }
+
+  const verbleibend =
+    await inventarWarteschlangeLesen();
+
+  return {
+    gesamt: warteschlange.length,
+    erfolgreich,
+    fehlgeschlagen,
+    ausstehend: verbleibend.length,
+    fehler
+  };
+
+}
  
 async function inventarOfflineAenderungSpeichern(
   produkt,
