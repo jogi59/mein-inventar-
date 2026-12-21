@@ -2717,6 +2717,91 @@ async function inventarOfflineStueckzahlTesten() {
   }
 
 }
+
+async function inventarStueckzahlNachuebertragungTesten() {
+
+  try {
+
+    await inventarGeschuetzterVorgang(async () => {
+
+      await inventarCloudKontoPruefen();
+
+      const warteschlange =
+        await inventarWarteschlangeLesen();
+
+      if (warteschlange.length !== 1) {
+        throw new Error(
+          'Genau ein Testvorgang erforderlich.'
+        );
+      }
+
+      const vorgang = warteschlange[0];
+
+      const produkt =
+        await inventarLokalesProduktLesen(
+          vorgang.produktId
+        );
+
+      if (!produkt ||
+          produkt.name !== 'Offline Anlage Test' ||
+          vorgang.typ !== 'stueckzahl' ||
+          vorgang.version !== 1 ||
+          vorgang.stueckzahl !== 3 ||
+          Number(produkt.qty) !== 3 ||
+          Number(produkt.version) !== 1 ||
+          produkt.syncAusstehend !== true) {
+
+        throw new Error(
+          'Testprodukt hat unerwartete Werte.'
+        );
+
+      }
+
+      const ergebnis =
+        await inventarWarteschlangeVerarbeiten();
+
+      const gespeichert =
+        await inventarLokalesProduktLesen(
+          vorgang.produktId
+        );
+
+      await render();
+
+      alert(
+        'Stückzahl-Nachübertragung\n\n' +
+        'Vorgänge insgesamt: ' +
+        ergebnis.gesamt + '\n' +
+        'Erfolgreich: ' +
+        ergebnis.erfolgreich + '\n' +
+        'Fehlgeschlagen: ' +
+        ergebnis.fehlgeschlagen + '\n' +
+        'Noch ausstehend: ' +
+        ergebnis.ausstehend + '\n' +
+        'Stückzahl: ' +
+        (gespeichert?.qty ?? 'Fehlt') + '\n' +
+        'Produktversion: ' +
+        (gespeichert?.version ?? 'Fehlt') + '\n' +
+        'Synchronisierung abgeschlossen: ' +
+        (gespeichert?.syncAusstehend === false
+          ? 'Ja' : 'Nein') +
+        (ergebnis.fehler.length
+          ? '\n\nFehler: ' +
+            ergebnis.fehler[0].meldung
+          : '')
+      );
+
+    });
+
+  } catch (error) {
+
+    alert(
+      'Stückzahl-Nachübertragung fehlgeschlagen:\n\n' +
+      error.message
+    );
+
+  }
+
+}
  
 async function inventarOfflineAenderungSpeichern(
   produkt,
