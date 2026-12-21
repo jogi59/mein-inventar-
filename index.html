@@ -3621,6 +3621,42 @@ $('importBtn').onclick = () => {
 };
 
 $('importFile').onchange = null;
+async function inventarAutomatischeNachuebertragung() {
+
+  if (!navigator.onLine || !inventarUserId) {
+    return null;
+  }
+
+  const warteschlange =
+    await inventarWarteschlangeLesen();
+
+  if (warteschlange.length === 0) {
+    return null;
+  }
+
+  await inventarCloudKontoPruefen();
+
+  const ergebnis =
+    await inventarWarteschlangeVerarbeiten();
+
+  console.log(
+    'Automatische Nachübertragung:',
+    ergebnis
+  );
+
+  if (ergebnis.fehlgeschlagen > 0) {
+
+    console.error(
+      'Ausstehende Synchronisierungsvorgänge:',
+      ergebnis.fehler
+    );
+
+  }
+
+  return ergebnis;
+
+}
+ 
 async function inventarAutomatischSynchronisieren() {
 
   if (!inventarUserId) return;
