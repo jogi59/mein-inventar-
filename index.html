@@ -3040,6 +3040,139 @@ async function inventarProduktAenderungPruefen(produktId) {
   return produkt;
 
 }
+
+async function inventarWarteschlangenschutzTesten() {
+
+  try {
+
+    await inventarGeschuetzterVorgang(async () => {
+
+      const userId =
+        await inventarCloudKontoPruefen();
+
+      const warteschlange =
+        await inventarWarteschlangeLesen();
+
+      if (warteschlange.length !== 0) {
+        throw new Error(
+          'Warteschlange ist nicht leer.'
+        );
+      }
+
+      const produkte = await all();
+
+      if (produkte.some(
+        p => p.name === 'Warteschlangenschutz Test'
+      )) {
+        throw new Error(
+          'Testprodukt ist bereits vorhanden.'
+        );
+      }
+
+      const produkt = {
+        id: crypto.randomUUID(),
+        name: 'Warteschlangenschutz Test',
+        manufacturer: '',
+        barcode: '',
+        mhd: '',
+        qty: 2,
+        photo: null,
+        syncAusstehend: true
+      };
+
+      const vorgang = {
+        id: crypto.randomUUID(),
+        userId: userId,
+        produktId: produkt.id,
+        typ: 'anlegen',
+        erstelltAm: new Date().toISOString()
+      };
+
+      await inventarOfflineAenderungSpeichern(
+        produkt,
+        vorgang
+      );
+
+      let doppelschutz = false;
+      let aenderungsschutz = false;
+
+      try {
+
+        await inventarOfflineAenderungSpeichern(
+          { ...produkt, qty: 99 },
+          {
+            ...vorgang,
+            id: crypto.randomUUID()
+          }
+        );
+
+      } catch (error) {
+
+        if (!error.message.includes(
+          'existiert bereits'
+        )) {
+          throw error;
+        }
+
+        doppelschutz = true;
+
+      }
+
+      try {
+
+        await inventarProduktAenderungPruefen(
+          produkt.id
+        );
+
+      } catch (error) {
+
+        if (!error.message.includes(
+          'Synchronisierung aus'
+        )) {
+          throw error;
+        }
+
+        aenderungsschutz = true;
+
+      }
+
+      const gespeichert =
+        await inventarLokalesProduktLesen(
+          produkt.id
+        );
+
+      const neueWarteschlange =
+        await inventarWarteschlangeLesen();
+
+      await render();
+
+      alert(
+        'Warteschlangenschutz-Test\n\n' +
+        'Doppelter Vorgang verhindert: ' +
+        (doppelschutz ? 'Ja' : 'Nein') + '\n' +
+        'Produktänderung verhindert: ' +
+        (aenderungsschutz ? 'Ja' : 'Nein') + '\n' +
+        'Stückzahl unverändert: ' +
+        (gespeichert?.qty === 2
+          ? 'Ja' : 'Nein') + '\n' +
+        'Aktuelle Stückzahl: ' +
+        gespeichert?.qty + '\n' +
+        'Warteschlangeneinträge: ' +
+        neueWarteschlange.length
+      );
+
+    });
+
+  } catch (error) {
+
+    alert(
+      'Warteschlangenschutz-Test fehlgeschlagen:\n\n' +
+      error.message
+    );
+
+  }
+
+}
  
 async function inventarOfflineAenderungSpeichern(produkt, vorgang) {
 
