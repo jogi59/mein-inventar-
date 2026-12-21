@@ -3927,11 +3927,7 @@ openDB().then(async () => {
 
       }
 
-      status.textContent =
-        '🟢 Supabase erfolgreich verbunden';
-
-      status.style.background = '#e2f5e8';
-
+      await inventarVerbindungsstatusAktualisieren();
       // Automatische Synchronisierung alle 30 Sekunden
 
       setInterval(
