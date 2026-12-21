@@ -1271,7 +1271,9 @@ async function inventarProduktGemeinsamLoeschen(produkt) {
   produktLoeschungLaeuft = true;
 
   try {
-
+    produkt = await inventarProduktAenderungPruefen(
+      produkt.id
+    );
     await inventarProduktLoeschen(produkt);
 
     await del(produkt.id);
