@@ -3579,34 +3579,24 @@ $('saveBtn').onclick = async () => {
         syncAusstehend: true
       };
 
-      const id = await put(produkt);
-      produkt.id = id;
+await inventarCloudKontoPruefen();
 
-      try {
+const id =
+  await inventarNeueProduktanlageSpeichern(produkt);
 
-        const cloud =
-          await inventarProduktHochladen(produkt);
+produkt.id = id;
 
-        produkt.version = Number(cloud.version);
-        produkt.fotoPfad = cloud.foto_pfad || null;
-        produkt.geaendertAm = cloud.geaendert_am;
-        produkt.syncAusstehend = false;
+try {
 
-        await put(produkt);
+  await inventarAutomatischeNachuebertragung();
 
-      } catch (error) {
+} catch (error) {
 
-        console.error(
-          'Synchronisierung fehlgeschlagen:', error
-        );
+  console.error(
+    'Nachübertragung fehlgeschlagen:', error
+  );
 
-        alert(
-          'Produkt lokal gespeichert. ' +
-          'Cloud-Übertragung steht noch aus.'
-        );
-
-      }
-
+}
       ['name', 'manufacturer', 'barcode', 'mhd']
         .forEach(id => $(id).value = '');
 
