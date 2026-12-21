@@ -2437,6 +2437,93 @@ async function inventarWarteschlangeTesten() {
   }
 
 } 
+
+async function inventarOfflineAnlageTesten() {
+
+  try {
+
+    await inventarGeschuetzterVorgang(async () => {
+
+      const userId =
+        await inventarCloudKontoPruefen();
+
+      const warteschlange =
+        await inventarWarteschlangeLesen();
+
+      if (warteschlange.length !== 0) {
+        throw new Error(
+          'Warteschlange ist nicht leer.'
+        );
+      }
+
+      const produkte = await all();
+
+      if (produkte.some(
+        p => p.name === 'Offline Anlage Test'
+      )) {
+        throw new Error(
+          'Testprodukt ist bereits vorhanden.'
+        );
+      }
+
+      const produkt = {
+        id: crypto.randomUUID(),
+        name: 'Offline Anlage Test',
+        manufacturer: '',
+        barcode: '',
+        mhd: '',
+        qty: 2,
+        photo: null,
+        syncAusstehend: true
+      };
+
+      const vorgang = {
+        id: crypto.randomUUID(),
+        userId: userId,
+        produktId: produkt.id,
+        typ: 'anlegen',
+        erstelltAm: new Date().toISOString()
+      };
+
+      await inventarOfflineAenderungSpeichern(
+        produkt,
+        vorgang
+      );
+
+      const gespeichert =
+        await inventarLokalesProduktLesen(
+          produkt.id
+        );
+
+      const neueWarteschlange =
+        await inventarWarteschlangeLesen();
+
+      await render();
+
+      alert(
+        'Offline-Anlage-Test\n\n' +
+        'Produkt lokal gespeichert: ' +
+        (gespeichert ? 'Ja' : 'Nein') + '\n' +
+        'Synchronisierung ausstehend: ' +
+        (gespeichert?.syncAusstehend === true
+          ? 'Ja' : 'Nein') + '\n' +
+        'Warteschlangeneinträge: ' +
+        neueWarteschlange.length
+      );
+
+    });
+
+  } catch (error) {
+
+    alert(
+      'Offline-Anlage-Test fehlgeschlagen:\n\n' +
+      error.message
+    );
+
+  }
+
+}
+ 
 async function inventarOfflineAenderungSpeichern(
   produkt,
   vorgang
