@@ -1772,6 +1772,28 @@ async function inventarOfflineAenderungSpeichern(
     throw new Error('Produkt-ID stimmt nicht überein.');
   }
 
+  const lokalesKonto =
+    localStorage.getItem('inventarOfflineUserId');
+
+  if (!lokalesKonto) {
+    throw new Error(
+      'Lokale Kontozuordnung fehlt.'
+    );
+  }
+
+  if (vorgang.userId !== lokalesKonto) {
+    throw new Error(
+      'Synchronisierungsvorgang gehört zu einem anderen Konto.'
+    );
+  }
+
+  if (inventarUserId &&
+      inventarUserId !== lokalesKonto) {
+    throw new Error(
+      'Angemeldetes und lokales Konto stimmen nicht überein.'
+    );
+  }
+ 
   return new Promise((resolve, reject) => {
 
     const tx = db.transaction(
