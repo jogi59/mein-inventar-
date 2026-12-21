@@ -3870,17 +3870,34 @@ async function inventarVerbindungsstatusAktualisieren() {
 
     return true;
 
-  } catch (error) {
+} catch (error) {
+
+  const meldung =
+    error.message || String(error);
+
+  const netzwerkFehler =
+    /load failed|failed to fetch|networkerror|network request failed/i
+      .test(meldung);
+
+  if (!navigator.onLine || netzwerkFehler) {
 
     status.textContent =
-      '🔴 Supabase-Fehler: ' +
-      (error.message || String(error));
+      '🟠 Offline-Modus – Server nicht erreichbar';
 
     status.style.background = '#fff2d9';
 
     return false;
 
   }
+
+  status.textContent =
+    '🔴 Supabase-Fehler: ' + meldung;
+
+  status.style.background = '#fff2d9';
+
+  return false;
+
+}
 
 }
  
