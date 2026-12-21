@@ -3179,6 +3179,79 @@ async function inventarWarteschlangenschutzTesten() {
   }
 
 }
+
+async function inventarNeueProduktanlageSpeichern(produkt) {
+
+  const lokalesKonto =
+    localStorage.getItem('inventarOfflineUserId');
+
+  if (!lokalesKonto) {
+
+    throw new Error(
+      'Bitte zuerst mit dem Inventar-Konto anmelden.'
+    );
+
+  }
+
+  if (inventarUserId &&
+      inventarUserId !== lokalesKonto) {
+
+    throw new Error(
+      'Das angemeldete Konto stimmt nicht ' +
+      'mit dem lokalen Inventar-Konto überein.'
+    );
+
+  }
+
+  if (navigator.onLine) {
+
+    await inventarCloudKontoPruefen();
+
+  }
+
+  if (!produkt.id ||
+      !produkt.name ||
+      !Number.isInteger(Number(produkt.qty)) ||
+      Number(produkt.qty) < 1) {
+
+    throw new Error(
+      'Ungültige Produktdaten.'
+    );
+
+  }
+
+  const vorhanden =
+    await inventarLokalesProduktLesen(
+      produkt.id
+    );
+
+  if (vorhanden) {
+
+    throw new Error(
+      'Produkt-ID ist bereits vorhanden.'
+    );
+
+  }
+
+  const vorgang = {
+    id: crypto.randomUUID(),
+    userId: lokalesKonto,
+    produktId: produkt.id,
+    typ: 'anlegen',
+    erstelltAm: new Date().toISOString()
+  };
+
+  await inventarOfflineAenderungSpeichern(
+    {
+      ...produkt,
+      syncAusstehend: true
+    },
+    vorgang
+  );
+
+  return produkt.id;
+
+}
  
 async function inventarOfflineAenderungSpeichern(produkt, vorgang) {
 
