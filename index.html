@@ -2041,6 +2041,99 @@ async function inventarSyncVorgangVorbereiten(
   };
 
 }
+
+async function inventarSyncAnlageAusfuehren(
+  vorgang
+) {
+
+  const vorbereitet =
+    await inventarSyncVorgangVorbereiten(
+      vorgang
+    );
+
+  const produkt = vorbereitet.produkt;
+  const auftrag = vorbereitet.vorgang;
+
+  if (auftrag.typ !== 'anlegen') {
+    throw new Error(
+      'Kein gültiger Anlagevorgang.'
+    );
+  }
+
+  if (!produkt.name ||
+      !produkt.name.trim() ||
+      !Number.isInteger(Number(produkt.qty)) ||
+      Number(produkt.qty) < 1) {
+
+    throw new Error(
+      'Ungültige Produktdaten.'
+    );
+
+  }
+
+  const fotoPfad =
+    await inventarSyncFotoHochladen(
+      produkt,
+      auftrag.id
+    );
+
+  await inventarCloudKontoPruefen();
+
+  const { data, error } =
+    await supabaseClient.rpc(
+      'inventar_sync_anlegen',
+      {
+        p_vorgang_id: auftrag.id,
+        p_produkt_id: String(produkt.id),
+        p_produktname: produkt.name,
+        p_hersteller:
+          produkt.manufacturer || null,
+        p_barcode:
+          produkt.barcode || null,
+        p_mhd:
+          produkt.mhd || null,
+        p_stueckzahl:
+          Number(produkt.qty),
+        p_foto_pfad: fotoPfad
+      }
+    );
+
+  if (error) {
+    throw error;
+  }
+
+  if (!data ||
+      data.erfolgreich !== true ||
+      String(data.produkt_id) !==
+        String(produkt.id) ||
+      Number(data.version) !== 1 ||
+      Number(data.stueckzahl) !==
+        Number(produkt.qty) ||
+      data.foto_pfad !== fotoPfad) {
+
+    throw new Error(
+      'Ungültige Cloud-Bestätigung.'
+    );
+
+  }
+
+  const aktualisiert = {
+    ...produkt,
+    version: Number(data.version),
+    qty: Number(data.stueckzahl),
+    fotoPfad: data.foto_pfad || null,
+    geaendertAm: data.geaendert_am,
+    syncAusstehend: false
+  };
+
+  await inventarSyncAbschliessen(
+    aktualisiert,
+    auftrag
+  );
+
+  return data;
+
+}
  
 async function inventarOfflineAenderungSpeichern(
   produkt,
