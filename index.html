@@ -532,6 +532,92 @@ async function inventarEinloggen() {
   }
 }  
 
+async function inventarSyncFotoHochladen(
+  produkt, vorgangId
+) {
+
+  const userId =
+    await inventarCloudKontoPruefen();
+
+  if (!produkt.photo) {
+    return null;
+  }
+
+  const uuidMuster =
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+  if (!uuidMuster.test(vorgangId) ||
+      !uuidMuster.test(String(produkt.id))) {
+
+    throw new Error(
+      'Ungültige Produkt- oder Vorgangs-ID.'
+    );
+
+  }
+
+  const fotoPfad =
+    userId + '/' +
+    String(produkt.id) + '/' +
+    vorgangId + '.jpg';
+
+  const speicher = supabaseClient.storage
+    .from('inventar-fotos');
+
+  const { error: uploadFehler } =
+    await speicher.upload(
+      fotoPfad,
+      produkt.photo,
+      {
+        contentType: 'image/jpeg',
+        upsert: false
+      }
+    );
+
+  if (!uploadFehler) {
+    return fotoPfad;
+  }
+
+  const { data: vorhandenesFoto,
+          error: downloadFehler } =
+    await speicher.download(fotoPfad);
+
+  if (downloadFehler || !vorhandenesFoto) {
+    throw uploadFehler;
+  }
+
+  const originalHash =
+    await crypto.subtle.digest(
+      'SHA-256',
+      await produkt.photo.arrayBuffer()
+    );
+
+  const vorhandenerHash =
+    await crypto.subtle.digest(
+      'SHA-256',
+      await vorhandenesFoto.arrayBuffer()
+    );
+
+  const originalBytes =
+    new Uint8Array(originalHash);
+
+  const vorhandeneBytes =
+    new Uint8Array(vorhandenerHash);
+
+  const identisch = originalBytes.every(
+    (wert, index) =>
+      wert === vorhandeneBytes[index]
+  );
+
+  if (!identisch) {
+    throw new Error(
+      'Vorhandenes Foto stimmt nicht überein.'
+    );
+  }
+
+  return fotoPfad;
+
+}
+  
 async function inventarFotoHochladen(produkt) {
 
   if (!inventarUserId) {
