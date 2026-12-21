@@ -353,6 +353,30 @@ footer{color:#687971;font-size:12px;text-align:center;padding:18px}
   background:#315b85;color:white;">
   🛡️ Warteschlangenschutz testen
 </button>
+
+<button type="button" onclick="
+  try {
+    inventarLokalesKontoPruefen();
+
+    alert(
+      'LOKALE KONTOPRÜFUNG\n\n' +
+      'Lokale Kontozuordnung: Vorhanden\n' +
+      'Benutzerkonto: Bestätigt\n' +
+      'Konten stimmen überein: Ja\n\n' +
+      'Ergebnis: ERFOLGREICH'
+    );
+
+  } catch (error) {
+
+    alert(
+      'LOKALE KONTOPRÜFUNG\n\n' +
+      'Fehler: ' + error.message
+    );
+
+  }
+">
+  🔐 Lokales Konto prüfen
+</button>
  
  <p id="connectionStatus" style="
   background:#e8efeb;
