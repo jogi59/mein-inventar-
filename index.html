@@ -617,6 +617,65 @@ async function inventarSyncFotoHochladen(
   return fotoPfad;
 
 }
+
+async function inventarDoppelfotoTesten() {
+
+  try {
+
+    await inventarGeschuetzterVorgang(async () => {
+
+      await inventarCloudKontoPruefen();
+
+      const produkte = await all();
+
+      const quelle = produkte.find(
+        p => p.photo instanceof Blob
+      );
+
+      if (!quelle) {
+        throw new Error(
+          'Kein vorhandenes Produktfoto gefunden.'
+        );
+      }
+
+      const testProdukt = {
+        id: 'a86d3e51-4c72-4b19-9f05-2e731c68d420',
+        photo: quelle.photo
+      };
+
+      const vorgangId =
+        'b97e4f62-5d83-4c20-8a16-3f842d79e531';
+
+      const pfad1 =
+        await inventarSyncFotoHochladen(
+          testProdukt, vorgangId
+        );
+
+      const pfad2 =
+        await inventarSyncFotoHochladen(
+          testProdukt, vorgangId
+        );
+
+      alert(
+        'Doppelfoto-Test erfolgreich!\n\n' +
+        'Erste Übertragung: OK\n' +
+        'Zweite Übertragung: OK\n' +
+        'Fotopfade identisch: ' +
+        (pfad1 === pfad2 ? 'Ja' : 'Nein')
+      );
+
+    });
+
+  } catch (error) {
+
+    alert(
+      'Doppelfoto-Test fehlgeschlagen:\n\n' +
+      error.message
+    );
+
+  }
+
+}
   
 async function inventarFotoHochladen(produkt) {
 
