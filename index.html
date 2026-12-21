@@ -2222,6 +2222,80 @@ async function inventarSyncStueckzahlAusfuehren(
   return data;
 
 }
+
+async function inventarSyncLoeschungAusfuehren(
+  vorgang
+) {
+
+  const vorbereitet =
+    await inventarSyncVorgangVorbereiten(
+      vorgang
+    );
+
+  const produkt = vorbereitet.produkt;
+  const auftrag = vorbereitet.vorgang;
+
+  if (auftrag.typ !== 'loeschen') {
+    throw new Error(
+      'Kein gültiger Löschvorgang.'
+    );
+  }
+
+  const version = auftrag.version;
+
+  if (!Number.isSafeInteger(version) ||
+      version < 1) {
+
+    throw new Error(
+      'Ungültige Produktversion.'
+    );
+
+  }
+
+  if (Number(produkt.version) !== version) {
+
+    throw new Error(
+      'Produktversion und Warteschlange stimmen nicht überein.'
+    );
+
+  }
+
+  await inventarCloudKontoPruefen();
+
+  const { data, error } =
+    await supabaseClient.rpc(
+      'inventar_sync_loeschen',
+      {
+        p_vorgang_id: auftrag.id,
+        p_produkt_id: String(produkt.id),
+        p_version: version
+      }
+    );
+
+  if (error) {
+    throw error;
+  }
+
+  if (!data ||
+      data.erfolgreich !== true ||
+      String(data.produkt_id) !==
+        String(produkt.id) ||
+      Number(data.version) !== version + 1 ||
+      !data.geloescht_am) {
+
+    throw new Error(
+      'Ungültige Cloud-Löschbestätigung.'
+    );
+
+  }
+
+  await inventarSyncLoeschungAbschliessen(
+    auftrag
+  );
+
+  return data;
+
+}
  
 async function inventarOfflineAenderungSpeichern(
   produkt,
