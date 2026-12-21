@@ -3965,10 +3965,24 @@ openDB().then(async () => {
 
       // Synchronisierung bei erneuter Internetverbindung
 
-      window.addEventListener(
-        'online',
-        inventarAutomatischSynchronisieren
-      );
+      window.addEventListener('online', async () => {
+
+  const verbunden =
+    await inventarVerbindungsstatusAktualisieren();
+
+  if (verbunden) {
+
+    await inventarAutomatischSynchronisieren();
+
+  }
+
+});
+
+window.addEventListener('offline', () => {
+
+  inventarVerbindungsstatusAktualisieren();
+
+});
 
       // Erste Synchronisierung beim App-Start
 
