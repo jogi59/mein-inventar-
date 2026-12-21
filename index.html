@@ -1234,6 +1234,68 @@ async function put(x) {
 
 }
 
+async function inventarWarteschlangeLesen() {
+
+  return req(
+    db.transaction(SYNC_STORE)
+      .objectStore(SYNC_STORE)
+      .getAll()
+  );
+
+}
+
+async function inventarOfflineAenderungSpeichern(
+  produkt,
+  vorgang
+) {
+
+  if (!vorgang.id || !vorgang.userId) {
+    throw new Error(
+      'Vorgangs-ID oder Benutzer-ID fehlt.'
+    );
+  }
+
+  if (String(produkt.id) !== String(vorgang.produktId)) {
+    throw new Error('Produkt-ID stimmt nicht überein.');
+  }
+
+  return new Promise((resolve, reject) => {
+
+    const tx = db.transaction(
+      [STORE, SYNC_STORE],
+      'readwrite'
+    );
+
+    tx.oncomplete = () => resolve();
+
+    tx.onerror = () => reject(tx.error);
+
+    tx.onabort = () => reject(
+      tx.error || new Error(
+        'Offline-Speicherung abgebrochen.'
+      )
+    );
+
+    try {
+
+      tx.objectStore(STORE).put({
+        ...produkt,
+        syncAusstehend: true
+      });
+
+      tx.objectStore(SYNC_STORE).add(vorgang);
+
+    } catch (error) {
+
+      tx.abort();
+      reject(error);
+
+    }
+
+  });
+
+}
+ 
 async function del(id) {
 
   return new Promise((resolve, reject) => {
