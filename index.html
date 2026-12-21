@@ -3002,6 +3002,40 @@ async function inventarLoeschungNachuebertragungTesten() {
   }
 
 }
+
+async function inventarProduktAenderungPruefen(produktId) {
+
+  const produkt =
+    await inventarLokalesProduktLesen(produktId);
+
+  if (!produkt) {
+    throw new Error(
+      'Produkt ist nicht mehr vorhanden.'
+    );
+  }
+
+  const warteschlange =
+    await inventarWarteschlangeLesen();
+
+  const ausstehend = warteschlange.some(
+    vorgang =>
+      String(vorgang.produktId) === String(produktId)
+  );
+
+  if (produkt.syncAusstehend || ausstehend) {
+
+    throw new Error(
+      'Für dieses Produkt steht noch eine ' +
+      'Synchronisierung aus.\n\n' +
+      'Bitte warte, bis die Übertragung ' +
+      'abgeschlossen ist.'
+    );
+
+  }
+
+  return produkt;
+
+}
  
 async function inventarOfflineAenderungSpeichern(
   produkt,
