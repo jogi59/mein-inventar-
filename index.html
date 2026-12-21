@@ -1418,6 +1418,41 @@ async function inventarCloudBestandUebernehmen() {
   }
 }
 
+function inventarLokalesKontoPruefen() {
+
+  const lokalesKonto =
+    localStorage.getItem('inventarOfflineUserId');
+
+  if (!lokalesKonto) {
+
+    throw new Error(
+      'Keine lokale Kontozuordnung vorhanden. ' +
+      'Bitte zuerst online anmelden.'
+    );
+
+  }
+
+  if (!inventarUserId) {
+
+    throw new Error(
+      'Das Inventar-Konto wurde noch nicht bestätigt.'
+    );
+
+  }
+
+  if (inventarUserId !== lokalesKonto) {
+
+    throw new Error(
+      'Das angemeldete Konto stimmt nicht ' +
+      'mit dem lokalen Inventar-Konto überein.'
+    );
+
+  }
+
+  return lokalesKonto;
+
+}
+  
 async function inventarCloudKontoPruefen() {
 
   if (!navigator.onLine) {
