@@ -167,21 +167,38 @@ footer{color:#687971;font-size:12px;text-align:center;padding:18px}
 </button>
 
 <button onclick="
-  if (!db) {
-    alert('Datenbank noch nicht geöffnet.');
-  } else {
-    alert(
-      'DATENBANK-PRÜFUNG\n\n' +
-      'Datenbankname: ' + db.name + '\n' +
-      'Version: ' + db.version + '\n' +
-      'Produktspeicher: ' +
-      (db.objectStoreNames.contains('products')
-        ? 'Vorhanden' : 'Fehlt') + '\n' +
-      'Offline-Warteschlange: ' +
-      (db.objectStoreNames.contains('syncQueue')
-        ? 'Vorhanden' : 'Fehlt')
-    );
-  }"
+  (async () => {
+    try {
+
+      if (!db) {
+        alert('Datenbank noch nicht geöffnet.');
+        return;
+      }
+
+      const warteschlange =
+        await inventarWarteschlangeLesen();
+
+      alert(
+        'DATENBANK-PRÜFUNG\n\n' +
+        'Datenbankname: ' + db.name + '\n' +
+        'Version: ' + db.version + '\n' +
+        'Produktspeicher: ' +
+        (db.objectStoreNames.contains('products')
+          ? 'Vorhanden' : 'Fehlt') + '\n' +
+        'Offline-Warteschlange: ' +
+        (db.objectStoreNames.contains('syncQueue')
+          ? 'Vorhanden' : 'Fehlt') + '\n\n' +
+        'Ausstehende Übertragungen: ' +
+        warteschlange.length
+      );
+
+    } catch (error) {
+
+      alert('Prüfung fehlgeschlagen: ' + error.message);
+
+    }
+  })();
+  "
   style="width:100%;margin-top:10px;
   background:#315b85;color:white;">
   🔍 Lokale Datenbank prüfen
