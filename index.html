@@ -2808,6 +2808,105 @@ async function inventarStueckzahlNachuebertragungTesten() {
   }
 
 }
+
+async function inventarOfflineLoeschungTesten() {
+
+  try {
+
+    await inventarGeschuetzterVorgang(async () => {
+
+      const userId =
+        await inventarCloudKontoPruefen();
+
+      const warteschlange =
+        await inventarWarteschlangeLesen();
+
+      if (warteschlange.length !== 0) {
+        throw new Error(
+          'Warteschlange ist nicht leer.'
+        );
+      }
+
+      const produkte = await all();
+
+      const treffer = produkte.filter(
+        p => p.name === 'Offline Anlage Test'
+      );
+
+      if (treffer.length !== 1) {
+        throw new Error(
+          'Testprodukt nicht eindeutig vorhanden.'
+        );
+      }
+
+      const produkt = treffer[0];
+
+      if (produkt.syncAusstehend ||
+          Number(produkt.version) !== 2 ||
+          Number(produkt.qty) !== 3) {
+
+        throw new Error(
+          'Testprodukt hat unerwartete Werte.'
+        );
+
+      }
+
+      const aktualisiert = {
+        ...produkt,
+        syncAusstehend: true
+      };
+
+      const vorgang = {
+        id: crypto.randomUUID(),
+        userId: userId,
+        produktId: produkt.id,
+        typ: 'loeschen',
+        version: Number(produkt.version),
+        erstelltAm: new Date().toISOString()
+      };
+
+      await inventarOfflineAenderungSpeichern(
+        aktualisiert,
+        vorgang
+      );
+
+      const gespeichert =
+        await inventarLokalesProduktLesen(
+          produkt.id
+        );
+
+      const neueWarteschlange =
+        await inventarWarteschlangeLesen();
+
+      await render();
+
+      alert(
+        'Offline-Löschtest\n\n' +
+        'Produkt lokal vorhanden: ' +
+        (gespeichert ? 'Ja' : 'Nein') + '\n' +
+        'Produktversion: ' +
+        gespeichert.version + '\n' +
+        'Synchronisierung ausstehend: ' +
+        (gespeichert.syncAusstehend
+          ? 'Ja' : 'Nein') + '\n' +
+        'Vorgangstyp: ' +
+        neueWarteschlange[0]?.typ + '\n' +
+        'Warteschlangeneinträge: ' +
+        neueWarteschlange.length
+      );
+
+    });
+
+  } catch (error) {
+
+    alert(
+      'Offline-Löschtest fehlgeschlagen:\n\n' +
+      error.message
+    );
+
+  }
+
+}
  
 async function inventarOfflineAenderungSpeichern(
   produkt,
