@@ -2387,7 +2387,50 @@ async function inventarWarteschlangeVerarbeiten() {
   };
 
 }
- 
+async function inventarWarteschlangeTesten() {
+
+  try {
+
+    await inventarGeschuetzterVorgang(async () => {
+
+      const warteschlange =
+        await inventarWarteschlangeLesen();
+
+      if (warteschlange.length !== 0) {
+
+        throw new Error(
+          'Test abgebrochen: Warteschlange ist nicht leer.'
+        );
+
+      }
+
+      const ergebnis =
+        await inventarWarteschlangeVerarbeiten();
+
+      alert(
+        'Warteschlangen-Test\n\n' +
+        'Vorgänge insgesamt: ' +
+        ergebnis.gesamt + '\n' +
+        'Erfolgreich: ' +
+        ergebnis.erfolgreich + '\n' +
+        'Fehlgeschlagen: ' +
+        ergebnis.fehlgeschlagen + '\n' +
+        'Noch ausstehend: ' +
+        ergebnis.ausstehend
+      );
+
+    });
+
+  } catch (error) {
+
+    alert(
+      'Warteschlangen-Test fehlgeschlagen:\n\n' +
+      error.message
+    );
+
+  }
+
+} 
 async function inventarOfflineAenderungSpeichern(
   produkt,
   vorgang
