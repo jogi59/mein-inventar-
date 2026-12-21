@@ -3825,6 +3825,65 @@ async function inventarAutomatischSynchronisieren() {
   }
 
 }
+
+async function inventarVerbindungsstatusAktualisieren() {
+
+  const status = $('connectionStatus');
+
+  try {
+
+    inventarLokalesKontoPruefen();
+
+    if (!navigator.onLine) {
+
+      status.textContent =
+        '🟠 Offline-Modus – keine Internetverbindung';
+
+      status.style.background = '#fff2d9';
+
+      return false;
+
+    }
+
+    status.textContent =
+      '🔄 Supabase-Verbindung wird geprüft …';
+
+    status.style.background = '#e8eef5';
+
+    await inventarCloudKontoPruefen();
+
+    if (!navigator.onLine) {
+
+      status.textContent =
+        '🟠 Offline-Modus – keine Internetverbindung';
+
+      status.style.background = '#fff2d9';
+
+      return false;
+
+    }
+
+    status.textContent =
+      '🟢 Supabase erfolgreich verbunden';
+
+    status.style.background = '#e2f5e8';
+
+    return true;
+
+  } catch (error) {
+
+    status.textContent =
+      '🔴 Supabase-Fehler: ' +
+      (error.message || String(error));
+
+    status.style.background = '#fff2d9';
+
+    return false;
+
+  }
+
+}
+ 
 openDB().then(async () => {
 
   await render();
