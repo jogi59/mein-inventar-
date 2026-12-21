@@ -203,6 +203,26 @@ footer{color:#687971;font-size:12px;text-align:center;padding:18px}
   background:#315b85;color:white;">
   🔍 Lokale Datenbank prüfen
 </button>
+
+<button onclick="
+  const gespeichert =
+    localStorage.getItem('inventarOfflineUserId');
+
+  alert(
+    'KONTO-PRÜFUNG\n\n' +
+    'Benutzer-ID lokal gespeichert: ' +
+    (gespeichert ? 'Ja' : 'Nein') + '\n' +
+    'Supabase-Konto verbunden: ' +
+    (inventarUserId ? 'Ja' : 'Nein') + '\n' +
+    'Konten stimmen überein: ' +
+    (gespeichert && gespeichert === inventarUserId
+      ? 'Ja' : 'Nein')
+  );
+  "
+  style="width:100%;margin-top:10px;
+  background:#315b85;color:white;">
+  🔐 Offline-Konto prüfen
+</button>
  
  <p id="connectionStatus" style="
   background:#e8efeb;
