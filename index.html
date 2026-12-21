@@ -3659,20 +3659,35 @@ async function inventarAutomatischeNachuebertragung() {
  
 async function inventarAutomatischSynchronisieren() {
 
-  if (!inventarUserId) return;
-  if (!navigator.onLine) return;
-  if (document.visibilityState !== 'visible') return;
-  if (inventarVorgangLaeuft) return;
+  if (!inventarUserId ||
+      !navigator.onLine ||
+      document.visibilityState !== 'visible' ||
+      inventarVorgangLaeuft) {
+    return;
+  }
 
   try {
 
     await inventarGeschuetzterVorgang(async () => {
 
+      const nachuebertragung =
+        await inventarAutomatischeNachuebertragung();
+
+      if (nachuebertragung) {
+
+        console.log(
+          'Nachübertragung:',
+          nachuebertragung
+        );
+
+      }
+
       const ergebnis =
         await inventarCloudBestandUebernehmen();
 
       console.log(
-        'Automatische Synchronisierung:', ergebnis
+        'Automatische Synchronisierung:',
+        ergebnis
       );
 
     });
@@ -3685,8 +3700,8 @@ async function inventarAutomatischSynchronisieren() {
     );
 
   }
-}
 
+}
 openDB().then(async () => {
 
   await render();
