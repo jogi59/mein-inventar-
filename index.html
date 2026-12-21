@@ -2611,6 +2611,106 @@ async function inventarNachuebertragungTesten() {
   }
 
 }
+
+async function inventarOfflineStueckzahlTesten() {
+
+  try {
+
+    await inventarGeschuetzterVorgang(async () => {
+
+      const userId =
+        await inventarCloudKontoPruefen();
+
+      const warteschlange =
+        await inventarWarteschlangeLesen();
+
+      if (warteschlange.length !== 0) {
+        throw new Error(
+          'Warteschlange ist nicht leer.'
+        );
+      }
+
+      const produkte = await all();
+
+      const treffer = produkte.filter(
+        p => p.name === 'Offline Anlage Test'
+      );
+
+      if (treffer.length !== 1) {
+        throw new Error(
+          'Testprodukt nicht eindeutig vorhanden.'
+        );
+      }
+
+      const produkt = treffer[0];
+
+      if (produkt.syncAusstehend ||
+          Number(produkt.version) !== 1 ||
+          Number(produkt.qty) !== 2) {
+
+        throw new Error(
+          'Testprodukt hat unerwartete Werte.'
+        );
+
+      }
+
+      const aktualisiert = {
+        ...produkt,
+        qty: 3,
+        syncAusstehend: true
+      };
+
+      const vorgang = {
+        id: crypto.randomUUID(),
+        userId: userId,
+        produktId: produkt.id,
+        typ: 'stueckzahl',
+        version: Number(produkt.version),
+        stueckzahl: 3,
+        erstelltAm: new Date().toISOString()
+      };
+
+      await inventarOfflineAenderungSpeichern(
+        aktualisiert,
+        vorgang
+      );
+
+      const gespeichert =
+        await inventarLokalesProduktLesen(
+          produkt.id
+        );
+
+      const neueWarteschlange =
+        await inventarWarteschlangeLesen();
+
+      await render();
+
+      alert(
+        'Offline-Stückzahl-Test\n\n' +
+        'Alte Stückzahl: 2\n' +
+        'Neue Stückzahl: ' +
+        gespeichert.qty + '\n' +
+        'Produktversion: ' +
+        gespeichert.version + '\n' +
+        'Synchronisierung ausstehend: ' +
+        (gespeichert.syncAusstehend
+          ? 'Ja' : 'Nein') + '\n' +
+        'Warteschlangeneinträge: ' +
+        neueWarteschlange.length
+      );
+
+    });
+
+  } catch (error) {
+
+    alert(
+      'Offline-Stückzahl-Test fehlgeschlagen:\n\n' +
+      error.message
+    );
+
+  }
+
+}
  
 async function inventarOfflineAenderungSpeichern(
   produkt,
