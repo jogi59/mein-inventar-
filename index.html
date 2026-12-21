@@ -1136,6 +1136,42 @@ async function inventarCloudBestandUebernehmen() {
 
   }
 }
+
+async function inventarCloudKontoPruefen() {
+
+  if (!navigator.onLine) {
+    throw new Error('Keine Internetverbindung.');
+  }
+
+  const gespeicherteUserId =
+    localStorage.getItem('inventarOfflineUserId');
+
+  if (!gespeicherteUserId) {
+    throw new Error('Lokale Kontozuordnung fehlt.');
+  }
+
+  const { data, error } =
+    await supabaseClient.auth.getUser();
+
+  if (error) throw error;
+
+  if (!data.user ||
+      data.user.is_anonymous !== false) {
+    throw new Error('Keine gültige Anmeldung.');
+  }
+
+  if (data.user.id !== gespeicherteUserId ||
+      data.user.id !== inventarUserId) {
+
+    throw new Error(
+      'Benutzerkonten stimmen nicht überein.'
+    );
+
+  }
+
+  return data.user.id;
+
+}
   
 async function mhdZuSupabaseSpeichern(produkt) {
   if (!inventarUserId || !produkt.mhd) return false;
