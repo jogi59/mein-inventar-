@@ -382,68 +382,7 @@ async function supabaseAnmelden() {
 
     }
 
-<button onclick="
-  (async () => {
-    try {
 
-      await inventarGeschuetzterVorgang(async () => {
-
-        await inventarCloudKontoPruefen();
-
-        const vorgangId = crypto.randomUUID();
-
-        const parameter = {
-          p_vorgang_id: vorgangId,
-          p_produkt_id:
-            '948e0570-2ad5-4391-8554-83a16f9b853e',
-          p_version: 1,
-          p_stueckzahl: 4
-        };
-
-        const erste = await supabaseClient.rpc(
-          'inventar_sync_stueckzahl',
-          parameter
-        );
-
-        if (erste.error) throw erste.error;
-
-        const zweite = await supabaseClient.rpc(
-          'inventar_sync_stueckzahl',
-          parameter
-        );
-
-        if (zweite.error) throw zweite.error;
-
-        alert(
-          'DOPPELÜBERTRAGUNGSTEST\n\n' +
-          'Erste Übertragung:\n' +
-          'Stückzahl: ' + erste.data.stueckzahl + '\n' +
-          'Version: ' + erste.data.version + '\n\n' +
-          'Zweite Übertragung:\n' +
-          'Stückzahl: ' + zweite.data.stueckzahl + '\n' +
-          'Version: ' + zweite.data.version + '\n\n' +
-          'Ergebnisse identisch: ' +
-          (JSON.stringify(erste.data) ===
-           JSON.stringify(zweite.data)
-            ? 'Ja' : 'Nein')
-        );
-
-        await inventarCloudBestandUebernehmen();
-
-      });
-
-    } catch (error) {
-
-      alert('Test fehlgeschlagen:\n\n' +
-        error.message);
-
-    }
-  })();
-  "
-  style="width:100%;margin-top:10px;
-  background:#315b85;color:white;">
-  🔄 Doppelübertragung testen
-</button>
    
     localStorage.setItem(
       'inventarOfflineUserId',
