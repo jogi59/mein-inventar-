@@ -2913,6 +2913,89 @@ async function inventarOfflineLoeschungTesten() {
   }
 
 }
+
+async function inventarLoeschungNachuebertragungTesten() {
+
+  try {
+
+    await inventarGeschuetzterVorgang(async () => {
+
+      await inventarCloudKontoPruefen();
+
+      const warteschlange =
+        await inventarWarteschlangeLesen();
+
+      if (warteschlange.length !== 1) {
+        throw new Error(
+          'Genau ein Testvorgang erforderlich.'
+        );
+      }
+
+      const vorgang = warteschlange[0];
+
+      const produkt =
+        await inventarLokalesProduktLesen(
+          vorgang.produktId
+        );
+
+      if (!produkt ||
+          produkt.name !== 'Offline Anlage Test' ||
+          vorgang.typ !== 'loeschen' ||
+          vorgang.version !== 2 ||
+          Number(produkt.version) !== 2 ||
+          Number(produkt.qty) !== 3 ||
+          produkt.syncAusstehend !== true) {
+
+        throw new Error(
+          'Testprodukt hat unerwartete Werte.'
+        );
+
+      }
+
+      const ergebnis =
+        await inventarWarteschlangeVerarbeiten();
+
+      const gespeichert =
+        await inventarLokalesProduktLesen(
+          vorgang.produktId
+        );
+
+      await render();
+
+      alert(
+        'Löschungs-Nachübertragung\n\n' +
+        'Vorgänge insgesamt: ' +
+        ergebnis.gesamt + '\n' +
+        'Erfolgreich: ' +
+        ergebnis.erfolgreich + '\n' +
+        'Fehlgeschlagen: ' +
+        ergebnis.fehlgeschlagen + '\n' +
+        'Noch ausstehend: ' +
+        ergebnis.ausstehend + '\n' +
+        'Produkt lokal vorhanden: ' +
+        (gespeichert ? 'Ja' : 'Nein') + '\n' +
+        'Synchronisierung abgeschlossen: ' +
+        (ergebnis.erfolgreich === 1 &&
+         ergebnis.ausstehend === 0 &&
+         !gespeichert ? 'Ja' : 'Nein') +
+        (ergebnis.fehler.length
+          ? '\n\nFehler: ' +
+            ergebnis.fehler[0].meldung
+          : '')
+      );
+
+    });
+
+  } catch (error) {
+
+    alert(
+      'Löschungs-Nachübertragung fehlgeschlagen:\n\n' +
+      error.message
+    );
+
+  }
+
+}
  
 async function inventarOfflineAenderungSpeichern(
   produkt,
