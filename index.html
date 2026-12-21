@@ -1213,8 +1213,10 @@ async function inventarStueckzahlAendern(produkt, aenderung) {
 
   stueckzahlSynchronisierungLaeuft = true;
 
-  try {
-
+     try {
+   produkt = await inventarProduktAenderungPruefen(
+     produkt.id
+   );
     const neueStueckzahl = Math.max(
       0, Number(produkt.qty) + aenderung
     );
