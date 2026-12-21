@@ -3041,10 +3041,7 @@ async function inventarProduktAenderungPruefen(produktId) {
 
 }
  
-async function inventarOfflineAenderungSpeichern(
-  produkt,
-  vorgang
-) {
+async function inventarOfflineAenderungSpeichern(produkt, vorgang) {
 
   if (!vorgang.id || !vorgang.userId) {
     throw new Error(
@@ -3053,7 +3050,9 @@ async function inventarOfflineAenderungSpeichern(
   }
 
   if (String(produkt.id) !== String(vorgang.produktId)) {
-    throw new Error('Produkt-ID stimmt nicht überein.');
+    throw new Error(
+      'Produkt-ID stimmt nicht überein.'
+    );
   }
 
   const lokalesKonto =
@@ -3077,7 +3076,7 @@ async function inventarOfflineAenderungSpeichern(
       'Angemeldetes und lokales Konto stimmen nicht überein.'
     );
   }
- 
+
   return new Promise((resolve, reject) => {
 
     const tx = db.transaction(
@@ -3085,31 +3084,57 @@ async function inventarOfflineAenderungSpeichern(
       'readwrite'
     );
 
+    const produktStore = tx.objectStore(STORE);
+    const syncStore = tx.objectStore(SYNC_STORE);
+
+    let eigenerFehler = null;
+
     tx.oncomplete = () => resolve();
 
-    tx.onerror = () => reject(tx.error);
+    tx.onerror = () =>
+      reject(eigenerFehler || tx.error);
 
-    tx.onabort = () => reject(
-      tx.error || new Error(
-        'Offline-Speicherung abgebrochen.'
-      )
-    );
+    tx.onabort = () =>
+      reject(
+        eigenerFehler ||
+        tx.error ||
+        new Error('Offline-Speicherung abgebrochen.')
+      );
 
-    try {
+    const anfrage = syncStore.getAll();
 
-      tx.objectStore(STORE).put({
-        ...produkt,
-        syncAusstehend: true
-      });
+    anfrage.onsuccess = () => {
 
-      tx.objectStore(SYNC_STORE).add(vorgang);
+      try {
 
-    } catch (error) {
+        const vorhanden = anfrage.result.some(
+          eintrag =>
+            String(eintrag.produktId) ===
+            String(produkt.id)
+        );
 
-      tx.abort();
-      reject(error);
+        if (vorhanden) {
+          throw new Error(
+            'Für dieses Produkt existiert bereits ' +
+            'ein ausstehender Synchronisierungsvorgang.'
+          );
+        }
 
-    }
+        produktStore.put({
+          ...produkt,
+          syncAusstehend: true
+        });
+
+        syncStore.add(vorgang);
+
+      } catch (error) {
+
+        eigenerFehler = error;
+        tx.abort();
+
+      }
+
+    };
 
   });
 
