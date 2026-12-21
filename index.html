@@ -1933,6 +1933,39 @@ async function inventarSyncLoeschungAbschliessen(
   });
 
 }
+
+async function inventarLokalesProduktLesen(
+  produktId
+) {
+
+  if (produktId === null ||
+      produktId === undefined) {
+
+    throw new Error(
+      'Produkt-ID fehlt.'
+    );
+
+  }
+
+  const produkte = await all();
+
+  const treffer = produkte.filter(
+    produkt =>
+      String(produkt.id) ===
+      String(produktId)
+  );
+
+  if (treffer.length > 1) {
+
+    throw new Error(
+      'Produkt-ID ist lokal mehrfach vorhanden.'
+    );
+
+  }
+
+  return treffer[0] || null;
+
+}
  
 async function inventarOfflineAenderungSpeichern(
   produkt,
