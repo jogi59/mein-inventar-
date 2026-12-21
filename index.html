@@ -1107,14 +1107,129 @@ Pushwoosh.push(['init', {
 }]);
 </script>
 <script>
-const DB='inventar-db', STORE='products'; let db, photoBlob=null, activeFilter='all', reader=null, controls=null;
-const $=id=>document.getElementById(id);
-function openDB(){return new Promise((resolve,reject)=>{let r=indexedDB.open(DB,1);r.onupgradeneeded=()=>r.result.createObjectStore(STORE,{keyPath:'id',autoIncrement:true});r.onsuccess=()=>{db=r.result;resolve()};r.onerror=()=>reject(r.error)})}
-function req(r){return new Promise((res,rej)=>{r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
-async function all(){return req(db.transaction(STORE).objectStore(STORE).getAll())}
-async function put(x){return req(db.transaction(STORE,'readwrite').objectStore(STORE).put(x))}
-async function del(id){return req(db.transaction(STORE,'readwrite').objectStore(STORE).delete(id))}
+const DB = 'inventar-db';
+const STORE = 'products';
+const SYNC_STORE = 'syncQueue';
 
+let db,
+    photoBlob = null,
+    activeFilter = 'all',
+    reader = null,
+    controls = null;
+
+const $ = id => document.getElementById(id);
+
+function openDB() {
+
+  return new Promise((resolve, reject) => {
+
+    const r = indexedDB.open(DB, 2);
+
+    r.onupgradeneeded = () => {
+
+      const datenbank = r.result;
+
+      if (!datenbank.objectStoreNames.contains(STORE)) {
+
+        datenbank.createObjectStore(STORE, {
+          keyPath: 'id',
+          autoIncrement: true
+        });
+
+      }
+
+      if (!datenbank.objectStoreNames.contains(SYNC_STORE)) {
+
+        datenbank.createObjectStore(SYNC_STORE, {
+          keyPath: 'id'
+        });
+
+      }
+
+    };
+
+    r.onsuccess = () => {
+
+      db = r.result;
+
+      db.onversionchange = () => {
+        db.close();
+      };
+
+      resolve();
+
+    };
+
+    r.onerror = () => reject(r.error);
+
+    r.onblocked = () => {
+
+      alert(
+        'Datenbank-Aktualisierung blockiert. ' +
+        'Bitte andere geöffnete Inventar-Apps schließen.'
+      );
+
+    };
+
+  });
+
+}
+
+function req(r) {
+
+  return new Promise((res, rej) => {
+
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+
+  });
+
+}
+
+async function all() {
+
+  return req(
+    db.transaction(STORE)
+      .objectStore(STORE)
+      .getAll()
+  );
+
+}
+
+async function put(x) {
+
+  return new Promise((resolve, reject) => {
+
+    const tx = db.transaction(STORE, 'readwrite');
+    const anfrage = tx.objectStore(STORE).put(x);
+
+    tx.oncomplete = () => resolve(anfrage.result);
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(
+      tx.error || new Error('Speicherung abgebrochen.')
+    );
+
+  });
+
+}
+
+async function del(id) {
+
+  return new Promise((resolve, reject) => {
+
+    const tx = db.transaction(STORE, 'readwrite');
+
+    tx.objectStore(STORE).delete(id);
+
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(
+      tx.error || new Error('Löschung abgebrochen.')
+    );
+
+  });
+
+}
 function dateStatus(mhd){
   if(!mhd) return '';
 
