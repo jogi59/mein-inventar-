@@ -1440,43 +1440,125 @@ $('importBtn').onclick = () => {
 };
 
 $('importFile').onchange = null;
+async function inventarAutomatischSynchronisieren() {
+
+  if (!inventarUserId) return;
+  if (!navigator.onLine) return;
+  if (document.visibilityState !== 'visible') return;
+  if (inventarVorgangLaeuft) return;
+
+  try {
+
+    await inventarGeschuetzterVorgang(async () => {
+
+      const ergebnis =
+        await inventarCloudBestandUebernehmen();
+
+      console.log(
+        'Automatische Synchronisierung:', ergebnis
+      );
+
+    });
+
+  } catch (error) {
+
+    console.error(
+      'Automatische Synchronisierung fehlgeschlagen:',
+      error
+    );
+
+  }
+}
+
 openDB().then(async () => {
 
-  render();
+  await render();
 
   const status = $('connectionStatus');
 
   try {
+
     const userId = await Promise.race([
       supabaseAnmelden(),
       new Promise((_, reject) =>
-        setTimeout(() => reject(new Error('Zeitüberschreitung')), 10000)
+        setTimeout(() =>
+          reject(new Error('Zeitüberschreitung')), 10000)
       )
     ]);
 
     if (userId) {
 
-  Pushwoosh.push(async function(api) {
-  try {
-    await api.registerUser(userId);
-    console.log('Pushwoosh erfolgreich verbunden');
-  } catch (error) {
-    console.error('Pushwoosh-Verknüpfung fehlgeschlagen:', error);
-  }
-});
+      if (window.Pushwoosh) {
 
-  status.textContent = '🟢 Supabase erfolgreich verbunden';
-      status.textContent = '🟢 Supabase erfolgreich verbunden';
+        Pushwoosh.push(async function(api) {
+
+          try {
+
+            await api.registerUser(userId);
+
+            console.log(
+              'Pushwoosh erfolgreich verbunden'
+            );
+
+          } catch (error) {
+
+            console.error(
+              'Pushwoosh-Verknüpfung fehlgeschlagen:',
+              error
+            );
+
+          }
+
+        });
+
+      }
+
+      status.textContent =
+        '🟢 Supabase erfolgreich verbunden';
+
       status.style.background = '#e2f5e8';
 
-      // alleProdukteZuSupabaseUebertragen().catch(console.error);
+      // Automatische Synchronisierung alle 30 Sekunden
+
+      setInterval(
+        inventarAutomatischSynchronisieren,
+        30000
+      );
+
+      // Synchronisierung bei Rückkehr zur App
+
+      document.addEventListener(
+        'visibilitychange',
+        () => {
+          if (document.visibilityState === 'visible') {
+            inventarAutomatischSynchronisieren();
+          }
+        }
+      );
+
+      // Synchronisierung bei erneuter Internetverbindung
+
+      window.addEventListener(
+        'online',
+        inventarAutomatischSynchronisieren
+      );
+
+      // Erste Synchronisierung beim App-Start
+
+      await inventarAutomatischSynchronisieren();
+
     }
 
   } catch (error) {
-    status.textContent = '🔴 Supabase-Fehler: ' +
-  (error.message || String(error));
+
+    status.textContent =
+      '🔴 Supabase-Fehler: ' +
+      (error.message || String(error));
+
     status.style.background = '#fff2d9';
+
     console.error('Supabase:', error);
+
   }
 
 });
