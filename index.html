@@ -1297,6 +1297,68 @@ async function inventarDoppeluebertragungTesten() {
   }
 
 }
+
+async function inventarDoppelloeschungTesten() {
+
+  try {
+
+    await inventarGeschuetzterVorgang(async () => {
+
+      await inventarCloudKontoPruefen();
+
+      const parameter = {
+        p_vorgang_id: crypto.randomUUID(),
+        p_produkt_id:
+          '948e0570-2ad5-4391-8554-83a16f9b853e',
+        p_version: 2
+      };
+
+      const erste = await supabaseClient.rpc(
+        'inventar_sync_loeschen',
+        parameter
+      );
+
+      if (erste.error) throw erste.error;
+
+      const zweite = await supabaseClient.rpc(
+        'inventar_sync_loeschen',
+        parameter
+      );
+
+      if (zweite.error) throw zweite.error;
+
+      alert(
+        'DOPPELLÖSCHUNGSTEST\n\n' +
+        'Erste Löschung:\n' +
+        'Version: ' + erste.data.version + '\n' +
+        'Gelöscht: ' +
+        (erste.data.geloescht_am ? 'Ja' : 'Nein') +
+        '\n\n' +
+        'Zweite Löschung:\n' +
+        'Version: ' + zweite.data.version + '\n' +
+        'Gelöscht: ' +
+        (zweite.data.geloescht_am ? 'Ja' : 'Nein') +
+        '\n\n' +
+        'Ergebnisse identisch: ' +
+        (JSON.stringify(erste.data) ===
+         JSON.stringify(zweite.data)
+          ? 'Ja' : 'Nein')
+      );
+
+      await inventarCloudBestandUebernehmen();
+
+    });
+
+  } catch (error) {
+
+    alert(
+      'Test fehlgeschlagen:\n\n' +
+      error.message
+    );
+
+  }
+
+}
   
 async function mhdZuSupabaseSpeichern(produkt) {
   if (!inventarUserId || !produkt.mhd) return false;
