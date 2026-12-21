@@ -1365,6 +1365,70 @@ async function inventarDoppelloeschungTesten() {
   }
 
 }
+
+async function inventarDoppelanlageTesten() {
+
+  try {
+
+    await inventarGeschuetzterVorgang(async () => {
+
+      await inventarCloudKontoPruefen();
+
+      const parameter = {
+        p_vorgang_id:
+          '47bd810e-7839-4ad8-9164-1e4c718eb211',
+        p_produkt_id:
+          'c926fa37-5d19-4bb3-9bc5-8e763fbf5412',
+        p_produktname: 'Doppelanlage Test',
+        p_hersteller: null,
+        p_barcode: null,
+        p_mhd: null,
+        p_stueckzahl: 3,
+        p_foto_pfad: null
+      };
+
+      const erste = await supabaseClient.rpc(
+        'inventar_sync_anlegen',
+        parameter
+      );
+
+      if (erste.error) throw erste.error;
+
+      const zweite = await supabaseClient.rpc(
+        'inventar_sync_anlegen',
+        parameter
+      );
+
+      if (zweite.error) throw zweite.error;
+
+      alert(
+        'DOPPELANLAGETEST\n\n' +
+        'Erste Übertragung:\n' +
+        'Stückzahl: ' + erste.data.stueckzahl + '\n' +
+        'Version: ' + erste.data.version + '\n\n' +
+        'Zweite Übertragung:\n' +
+        'Stückzahl: ' + zweite.data.stueckzahl + '\n' +
+        'Version: ' + zweite.data.version + '\n\n' +
+        'Ergebnisse identisch: ' +
+        (JSON.stringify(erste.data) ===
+         JSON.stringify(zweite.data)
+          ? 'Ja' : 'Nein')
+      );
+
+      await inventarCloudBestandUebernehmen();
+
+    });
+
+  } catch (error) {
+
+    alert(
+      'Test fehlgeschlagen:\n\n' +
+      error.message
+    );
+
+  }
+
+}
   
 async function mhdZuSupabaseSpeichern(produkt) {
   if (!inventarUserId || !produkt.mhd) return false;
