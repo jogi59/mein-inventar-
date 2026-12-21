@@ -2529,6 +2529,82 @@ async function inventarOfflineAnlageTesten() {
   }
 
 }
+
+async function inventarNachuebertragungTesten() {
+
+  try {
+
+    await inventarGeschuetzterVorgang(async () => {
+
+      const warteschlange =
+        await inventarWarteschlangeLesen();
+
+      if (warteschlange.length !== 1) {
+        throw new Error(
+          'Genau ein Testvorgang erforderlich.'
+        );
+      }
+
+      const vorgang = warteschlange[0];
+
+      const produkt =
+        await inventarLokalesProduktLesen(
+          vorgang.produktId
+        );
+
+      if (!produkt ||
+          produkt.name !== 'Offline Anlage Test' ||
+          vorgang.typ !== 'anlegen') {
+
+        throw new Error(
+          'Erwartetes Testprodukt nicht gefunden.'
+        );
+
+      }
+
+      const ergebnis =
+        await inventarWarteschlangeVerarbeiten();
+
+      const gespeichert =
+        await inventarLokalesProduktLesen(
+          vorgang.produktId
+        );
+
+      await render();
+
+      alert(
+        'Nachübertragungs-Test\n\n' +
+        'Vorgänge insgesamt: ' +
+        ergebnis.gesamt + '\n' +
+        'Erfolgreich: ' +
+        ergebnis.erfolgreich + '\n' +
+        'Fehlgeschlagen: ' +
+        ergebnis.fehlgeschlagen + '\n' +
+        'Noch ausstehend: ' +
+        ergebnis.ausstehend + '\n' +
+        'Produktversion: ' +
+        (gespeichert?.version ?? 'Fehlt') + '\n' +
+        'Synchronisierung abgeschlossen: ' +
+        (gespeichert?.syncAusstehend === false
+          ? 'Ja' : 'Nein') +
+        (ergebnis.fehler.length
+          ? '\n\nFehler: ' +
+            ergebnis.fehler[0].meldung
+          : '')
+      );
+
+    });
+
+  } catch (error) {
+
+    alert(
+      'Nachübertragungs-Test fehlgeschlagen:\n\n' +
+      error.message
+    );
+
+  }
+
+}
  
 async function inventarOfflineAenderungSpeichern(
   produkt,
