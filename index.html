@@ -165,6 +165,27 @@ footer{color:#687971;font-size:12px;text-align:center;padding:18px}
   background:#315b85;color:white;">
   ☁️ Cloud-Bestand übernehmen
 </button>
+
+<button onclick="
+  if (!db) {
+    alert('Datenbank noch nicht geöffnet.');
+  } else {
+    alert(
+      'DATENBANK-PRÜFUNG\n\n' +
+      'Datenbankname: ' + db.name + '\n' +
+      'Version: ' + db.version + '\n' +
+      'Produktspeicher: ' +
+      (db.objectStoreNames.contains('products')
+        ? 'Vorhanden' : 'Fehlt') + '\n' +
+      'Offline-Warteschlange: ' +
+      (db.objectStoreNames.contains('syncQueue')
+        ? 'Vorhanden' : 'Fehlt')
+    );
+  }"
+  style="width:100%;margin-top:10px;
+  background:#315b85;color:white;">
+  🔍 Lokale Datenbank prüfen
+</button>
  
  <p id="connectionStatus" style="
   background:#e8efeb;
