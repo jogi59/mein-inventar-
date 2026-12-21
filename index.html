@@ -1966,6 +1966,81 @@ async function inventarLokalesProduktLesen(
   return treffer[0] || null;
 
 }
+
+async function inventarSyncVorgangVorbereiten(
+  vorgang
+) {
+
+  const userId =
+    await inventarCloudKontoPruefen();
+
+  if (!vorgang || !vorgang.id) {
+    throw new Error(
+      'Synchronisierungsvorgang fehlt.'
+    );
+  }
+
+  if (vorgang.userId !== userId) {
+    throw new Error(
+      'Synchronisierung gehört zu einem anderen Konto.'
+    );
+  }
+
+  const erlaubteTypen = [
+    'anlegen',
+    'stueckzahl',
+    'loeschen'
+  ];
+
+  if (!erlaubteTypen.includes(vorgang.typ)) {
+    throw new Error(
+      'Unbekannter Synchronisierungstyp.'
+    );
+  }
+
+  const produkt =
+    await inventarLokalesProduktLesen(
+      vorgang.produktId
+    );
+
+  if (!produkt) {
+    throw new Error(
+      'Lokales Produkt wurde nicht gefunden.'
+    );
+  }
+
+  if (produkt.syncAusstehend !== true) {
+    throw new Error(
+      'Produkt ist nicht zur Synchronisierung vorgemerkt.'
+    );
+  }
+
+  const warteschlange =
+    await inventarWarteschlangeLesen();
+
+  const passendeVorgaenge =
+    warteschlange.filter(
+      v => String(v.produktId) ===
+           String(produkt.id)
+    );
+
+  if (passendeVorgaenge.length !== 1 ||
+      passendeVorgaenge[0].id !== vorgang.id ||
+      passendeVorgaenge[0].userId !== userId) {
+
+    throw new Error(
+      'Warteschlange ist nicht eindeutig.'
+    );
+
+  }
+
+  return {
+    userId,
+    produkt,
+    vorgang: passendeVorgaenge[0]
+  };
+
+}
  
 async function inventarOfflineAenderungSpeichern(
   produkt,
