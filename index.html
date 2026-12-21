@@ -274,6 +274,7 @@ const supabaseClient = window.supabase.createClient(
 let inventarUserId = null;
 
 async function supabaseAnmelden() {
+
   const { data: sessionData, error: sessionError } =
     await supabaseClient.auth.getSession();
 
@@ -285,13 +286,37 @@ async function supabaseAnmelden() {
   if (sessionData.session &&
       sessionData.session.user.is_anonymous === false) {
 
-    inventarUserId = sessionData.session.user.id;
+    const aktuelleUserId =
+      sessionData.session.user.id;
+
+    const gespeicherteUserId =
+      localStorage.getItem('inventarOfflineUserId');
+
+    if (gespeicherteUserId &&
+        gespeicherteUserId !== aktuelleUserId) {
+
+      inventarUserId = null;
+
+      throw new Error(
+        'Das angemeldete Konto stimmt nicht mit ' +
+        'dem lokalen Inventar-Konto überein.'
+      );
+
+    }
+
+    localStorage.setItem(
+      'inventarOfflineUserId',
+      aktuelleUserId
+    );
+
+    inventarUserId = aktuelleUserId;
 
     if (loginFenster) {
       loginFenster.style.display = 'none';
     }
 
     return inventarUserId;
+
   }
 
   inventarUserId = null;
@@ -301,6 +326,7 @@ async function supabaseAnmelden() {
   }
 
   return null;
+
 }
 async function inventarKontoVerknuepfen() {
   try {
