@@ -3732,6 +3732,7 @@ async function inventarAutomatischSynchronisieren() {
   try {
 
     await inventarGeschuetzterVorgang(async () => {
+      await inventarCloudKontoPruefen();
 
       const nachuebertragung =
         await inventarAutomatischeNachuebertragung();
