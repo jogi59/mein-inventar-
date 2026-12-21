@@ -1846,6 +1846,93 @@ async function inventarSyncAbschliessen(
   });
 
 }
+
+async function inventarSyncLoeschungAbschliessen(
+  vorgang
+) {
+
+  const userId =
+    await inventarCloudKontoPruefen();
+
+  if (vorgang.userId !== userId ||
+      vorgang.typ !== 'loeschen') {
+
+    throw new Error(
+      'Ungültiger Löschvorgang.'
+    );
+
+  }
+
+  return new Promise((resolve, reject) => {
+
+    const tx = db.transaction(
+      [STORE, SYNC_STORE],
+      'readwrite'
+    );
+
+    const produktStore =
+      tx.objectStore(STORE);
+
+    const syncStore =
+      tx.objectStore(SYNC_STORE);
+
+    tx.oncomplete = () => resolve();
+
+    tx.onerror = () => reject(tx.error);
+
+    tx.onabort = () => reject(
+      tx.error || new Error(
+        'Löschabschluss abgebrochen.'
+      )
+    );
+
+    const anfrage =
+      syncStore.get(vorgang.id);
+
+    anfrage.onsuccess = () => {
+
+      const gespeichert = anfrage.result;
+
+      if (!gespeichert ||
+          gespeichert.userId !== userId ||
+          gespeichert.typ !== 'loeschen' ||
+          String(gespeichert.produktId) !==
+          String(vorgang.produktId)) {
+
+        tx.abort();
+        return;
+
+      }
+
+      const pruefung = syncStore.getAll();
+
+      pruefung.onsuccess = () => {
+
+        const weitererVorgang =
+          pruefung.result.some(
+            v => v.id !== vorgang.id &&
+            String(v.produktId) ===
+            String(vorgang.produktId)
+          );
+
+        if (weitererVorgang) {
+          tx.abort();
+          return;
+        }
+
+        produktStore.delete(
+          gespeichert.produktId
+        );
+
+        syncStore.delete(vorgang.id);
+
+      };
+
+    };
+
+  });
+
+}
  
 async function inventarOfflineAenderungSpeichern(
   produkt,
