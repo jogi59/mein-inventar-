@@ -2134,6 +2134,94 @@ async function inventarSyncAnlageAusfuehren(
   return data;
 
 }
+
+async function inventarSyncStueckzahlAusfuehren(
+  vorgang
+) {
+
+  const vorbereitet =
+    await inventarSyncVorgangVorbereiten(
+      vorgang
+    );
+
+  const produkt = vorbereitet.produkt;
+  const auftrag = vorbereitet.vorgang;
+
+  if (auftrag.typ !== 'stueckzahl') {
+    throw new Error(
+      'Kein gültiger Stückzahlvorgang.'
+    );
+  }
+
+  const version = auftrag.version;
+  const stueckzahl = auftrag.stueckzahl;
+
+  if (!Number.isSafeInteger(version) ||
+      version < 1 ||
+      !Number.isInteger(stueckzahl) ||
+      stueckzahl < 0) {
+
+    throw new Error(
+      'Ungültige Version oder Stückzahl.'
+    );
+
+  }
+
+  if (Number(produkt.version) !== version ||
+      Number(produkt.qty) !== stueckzahl) {
+
+    throw new Error(
+      'Produktdaten und Warteschlange stimmen nicht überein.'
+    );
+
+  }
+
+  await inventarCloudKontoPruefen();
+
+  const { data, error } =
+    await supabaseClient.rpc(
+      'inventar_sync_stueckzahl',
+      {
+        p_vorgang_id: auftrag.id,
+        p_produkt_id: String(produkt.id),
+        p_version: version,
+        p_stueckzahl: stueckzahl
+      }
+    );
+
+  if (error) {
+    throw error;
+  }
+
+  if (!data ||
+      data.erfolgreich !== true ||
+      String(data.produkt_id) !==
+        String(produkt.id) ||
+      Number(data.version) !== version + 1 ||
+      Number(data.stueckzahl) !== stueckzahl) {
+
+    throw new Error(
+      'Ungültige Cloud-Bestätigung.'
+    );
+
+  }
+
+  const aktualisiert = {
+    ...produkt,
+    qty: Number(data.stueckzahl),
+    version: Number(data.version),
+    geaendertAm: data.geaendert_am,
+    syncAusstehend: false
+  };
+
+  await inventarSyncAbschliessen(
+    aktualisiert,
+    auftrag
+  );
+
+  return data;
+
+}
  
 async function inventarOfflineAenderungSpeichern(
   produkt,
