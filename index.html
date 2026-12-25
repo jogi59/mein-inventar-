@@ -2700,8 +2700,11 @@ async function inventarWarteschlangeVerarbeiten() {
 
   for (const vorgang of warteschlange) {
 
-    try {
+  if (vorgang.status === 'konflikt') {
+    continue;
+  }
 
+  try {
       if (vorgang.userId !== userId) {
         throw new Error(
           'Vorgang gehört zu einem anderen Konto.'
