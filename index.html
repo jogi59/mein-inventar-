@@ -3612,7 +3612,7 @@ $('saveBtn').onclick = async () => {
         syncAusstehend: true
       };
 
-await inventarCloudKontoPruefen();
+inventarLokalesKontoPruefen();
 
 const id =
   await inventarNeueProduktanlageSpeichern(produkt);
