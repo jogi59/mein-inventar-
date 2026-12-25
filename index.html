@@ -1235,6 +1235,64 @@ async function inventarVersionenUebernehmen() {
   return anzahl;
 }
 
+async function inventarOfflineStueckzahlSpeichern(
+  produkt, neueStueckzahl
+) {
+
+  const lokalesKonto =
+    inventarLokalesKontoPruefen();
+
+  produkt = await inventarProduktAenderungPruefen(
+    produkt.id
+  );
+
+  if (!Number.isSafeInteger(produkt.version) ||
+      produkt.version < 1) {
+
+    throw new Error(
+      'Ungültige Produktversion.'
+    );
+
+  }
+
+  if (!Number.isSafeInteger(neueStueckzahl) ||
+      neueStueckzahl < 0) {
+
+    throw new Error(
+      'Ungültige Stückzahl.'
+    );
+
+  }
+
+  if (neueStueckzahl === Number(produkt.qty)) {
+    return null;
+  }
+
+  const aktualisiert = {
+    ...produkt,
+    qty: neueStueckzahl,
+    syncAusstehend: true
+  };
+
+  const vorgang = {
+    id: crypto.randomUUID(),
+    userId: lokalesKonto,
+    produktId: produkt.id,
+    typ: 'stueckzahl',
+    version: produkt.version,
+    stueckzahl: neueStueckzahl,
+    erstelltAm: new Date().toISOString()
+  };
+
+  await inventarOfflineAenderungSpeichern(
+    aktualisiert,
+    vorgang
+  );
+
+  return aktualisiert;
+
+}
+  
 let stueckzahlSynchronisierungLaeuft = false;
 
 async function inventarStueckzahlAendern(produkt, aenderung) {
