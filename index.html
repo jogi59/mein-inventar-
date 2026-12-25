@@ -2747,24 +2747,47 @@ async function inventarWarteschlangeVerarbeiten() {
 
       erfolgreich++;
 
-    } catch (error) {
+} catch (error) {
 
-      fehlgeschlagen++;
+  fehlgeschlagen++;
 
-      fehler.push({
-        vorgangId: vorgang.id,
-        produktId: vorgang.produktId,
-        meldung: error.message || String(error)
-      });
+  const einordnung =
+    inventarSyncFehlerEinordnen(error);
+
+  if (einordnung.konflikt) {
+
+    try {
+
+      await inventarSyncKonfliktSpeichern(
+        vorgang,
+        einordnung
+      );
+
+    } catch (speicherFehler) {
 
       console.error(
-        'Nachübertragung fehlgeschlagen:',
-        error
+        'Konfliktspeicherung fehlgeschlagen:',
+        speicherFehler
       );
 
     }
 
   }
+
+  fehler.push({
+    vorgangId: vorgang.id,
+    produktId: vorgang.produktId,
+    code: einordnung.code,
+    konflikt: einordnung.konflikt,
+    meldung: einordnung.meldung
+  });
+
+  console.error(
+    'Nachübertragung fehlgeschlagen:',
+    error
+  );
+
+}
 
   const verbleibend =
     await inventarWarteschlangeLesen();
