@@ -3580,11 +3580,25 @@ inventarFotoURLs = [];
       let el=document.createElement('article');
       el.className='item';
 
-      let img=document.createElement('img');
-      img.className='thumb';
-      img.alt='Produktfoto';
-      img.src=x.photo?URL.createObjectURL(x.photo):'';
-      if(!x.photo)img.style.visibility='hidden';
+      let img = document.createElement('img');
+
+img.className = 'thumb';
+img.alt = 'Produktfoto';
+img.loading = 'eager';
+
+if (x.photo instanceof Blob && x.photo.size > 0) {
+
+  const fotoURL = URL.createObjectURL(x.photo);
+
+  inventarFotoURLs.push(fotoURL);
+
+  img.src = fotoURL;
+
+} else {
+
+  img.style.visibility = 'hidden';
+
+}
 
       let d=document.createElement('div');
       d.className='details';
