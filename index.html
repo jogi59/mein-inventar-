@@ -3507,6 +3507,76 @@ function dateStatus(mhd){
   return 'ok';
 }
 
+async function inventarFotoDiagnose() {
+
+  try {
+
+    inventarLokalesKontoPruefen();
+
+    const produkte = await all();
+
+    const produkt = produkte.find(
+      p => p.name === 'Offline Speichern Test'
+    );
+
+    if (!produkt) {
+      throw new Error('Testprodukt nicht gefunden.');
+    }
+
+    const foto = produkt.photo;
+
+    let lesbar = false;
+    let geleseneBytes = 0;
+    let lesefehler = 'Keiner';
+
+    if (foto instanceof Blob) {
+
+      try {
+
+        const daten = await foto.arrayBuffer();
+
+        geleseneBytes = daten.byteLength;
+        lesbar = geleseneBytes > 0;
+
+      } catch (error) {
+
+        lesefehler = error.message;
+
+      }
+
+    }
+
+    alert(
+      'FOTO-DIAGNOSE\n\n' +
+      'Produkt: ' + produkt.name + '\n' +
+      'Stückzahl: ' + produkt.qty + '\n' +
+      'Version: ' + produkt.version + '\n' +
+      'Foto vorhanden: ' +
+        (foto ? 'Ja' : 'Nein') + '\n' +
+      'Foto ist Blob: ' +
+        (foto instanceof Blob ? 'Ja' : 'Nein') + '\n' +
+      'Fotogröße: ' +
+        (foto?.size || 0) + ' Bytes\n' +
+      'Fototyp: ' +
+        (foto?.type || 'Unbekannt') + '\n' +
+      'Foto lesbar: ' +
+        (lesbar ? 'Ja' : 'Nein') + '\n' +
+      'Gelesene Bytes: ' +
+        geleseneBytes + '\n' +
+      'Lesefehler: ' + lesefehler + '\n' +
+      'Sync ausstehend: ' +
+        (produkt.syncAusstehend ? 'Ja' : 'Nein')
+    );
+
+  } catch (error) {
+
+    alert('Foto-Diagnose fehlgeschlagen:\n\n' +
+      error.message);
+
+  }
+
+}
+ 
 let inventarFotoURLs = [];
  
 async function render(){
