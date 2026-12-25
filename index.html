@@ -1366,6 +1366,49 @@ try {
 
 let produktLoeschungLaeuft = false;
 
+async function inventarOfflineLoeschungSpeichern(produkt) {
+
+  const lokalesKonto =
+    inventarLokalesKontoPruefen();
+
+  produkt =
+    await inventarProduktAenderungPruefen(
+      produkt.id
+    );
+
+  if (!Number.isSafeInteger(produkt.version) ||
+      produkt.version < 1) {
+
+    throw new Error(
+      'Ungültige Produktversion.'
+    );
+
+  }
+
+  const aktualisiert = {
+    ...produkt,
+    loeschungAusstehend: true,
+    syncAusstehend: true
+  };
+
+  const vorgang = {
+    id: crypto.randomUUID(),
+    userId: lokalesKonto,
+    produktId: produkt.id,
+    typ: 'loeschen',
+    version: produkt.version,
+    erstelltAm: new Date().toISOString()
+  };
+
+  await inventarOfflineAenderungSpeichern(
+    aktualisiert,
+    vorgang
+  );
+
+  return aktualisiert;
+
+}
+  
 async function inventarProduktGemeinsamLoeschen(produkt) {
 
   if (produktLoeschungLaeuft) return;
