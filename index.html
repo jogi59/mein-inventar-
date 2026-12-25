@@ -2579,6 +2579,47 @@ async function inventarSyncLoeschungAusfuehren(
 
 }
 
+async function inventarKonflikteTesten() {
+
+  try {
+
+    const konflikte =
+      await inventarKonflikteLesen();
+
+    let meldung =
+      'Konflikt-Diagnose\n\n' +
+      'Gespeicherte Konflikte: ' +
+      konflikte.length;
+
+    for (const konflikt of konflikte) {
+
+      meldung +=
+        '\n\nProdukt-ID: ' +
+        konflikt.produktId +
+        '\nVorgang: ' +
+        konflikt.typ +
+        '\nFehlercode: ' +
+        konflikt.fehlerCode +
+        '\nMeldung: ' +
+        konflikt.fehlerMeldung +
+        '\nKonflikt seit: ' +
+        konflikt.konfliktSeit;
+
+    }
+
+    alert(meldung);
+
+  } catch (error) {
+
+    alert(
+      'Konflikt-Diagnose fehlgeschlagen:\n\n' +
+      error.message
+    );
+
+  }
+
+}
+ 
 async function inventarKonflikteLesen() {
 
   const userId =
