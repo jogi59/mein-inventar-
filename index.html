@@ -1421,21 +1421,41 @@ async function inventarProduktGemeinsamLoeschen(produkt) {
   produktLoeschungLaeuft = true;
 
   try {
-    produkt = await inventarProduktAenderungPruefen(
-      produkt.id
-    );
-    await inventarProduktLoeschen(produkt);
 
-    await del(produkt.id);
+    inventarLokalesKontoPruefen();
+
+    await inventarOfflineLoeschungSpeichern(
+      produkt
+    );
 
     await render();
+
+    try {
+
+      const ergebnis =
+        await inventarAutomatischeNachuebertragung();
+
+      if (ergebnis && ergebnis.erfolgreich > 0) {
+
+        await render();
+
+      }
+
+    } catch (error) {
+
+      console.error(
+        'Löschungs-Nachübertragung:',
+        error
+      );
+
+    }
 
   } catch (error) {
 
     console.error('Produktlöschung:', error);
 
     alert(
-      'Produkt konnte nicht vollständig gelöscht werden.\n\n' +
+      'Produktlöschung konnte nicht vollständig verarbeitet werden.\n\n' +
       error.message
     );
 
@@ -1444,8 +1464,10 @@ async function inventarProduktGemeinsamLoeschen(produkt) {
     produktLoeschungLaeuft = false;
 
   }
+
 }
 
+  
 let inventarVorgangLaeuft = false;
 
 async function inventarGeschuetzterVorgang(funktion) {
