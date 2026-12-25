@@ -3239,19 +3239,7 @@ async function inventarWarteschlangenschutzTesten() {
 
 }
 
-async function inventarNeueProduktanlageSpeichern(produkt) {
-
-  const lokalesKonto =
-    localStorage.getItem('inventarOfflineUserId');
-
-  if (!lokalesKonto) {
-
-    throw new Error(
-      'Bitte zuerst mit dem Inventar-Konto anmelden.'
-    );
-
-  }
-
+async function inventarNeueProduktanlageSpeichern(produkt)
   if (inventarUserId &&
       inventarUserId !== lokalesKonto) {
 
