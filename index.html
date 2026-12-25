@@ -1301,10 +1301,14 @@ async function inventarStueckzahlAendern(produkt, aenderung) {
 
   stueckzahlSynchronisierungLaeuft = true;
 
-     try {
-   produkt = await inventarProduktAenderungPruefen(
-     produkt.id
-   );
+  try {
+
+    inventarLokalesKontoPruefen();
+
+    produkt = await inventarProduktAenderungPruefen(
+      produkt.id
+    );
+
     const neueStueckzahl = Math.max(
       0, Number(produkt.qty) + aenderung
     );
@@ -1313,28 +1317,33 @@ async function inventarStueckzahlAendern(produkt, aenderung) {
       return;
     }
 
-    const aktualisiert = {
-      ...produkt,
-      qty: neueStueckzahl
-    };
+    await inventarOfflineStueckzahlSpeichern(
+      produkt,
+      neueStueckzahl
+    );
 
-    const cloud =
-      await inventarStueckzahlAktualisieren(aktualisiert);
+    await render();
 
-    aktualisiert.qty = Number(cloud.stueckzahl);
-    aktualisiert.version = Number(cloud.version);
-    aktualisiert.geaendertAm = cloud.geaendert_am;
+    try {
 
-    await put(aktualisiert);
+      await inventarAutomatischeNachuebertragung();
+
+    } catch (error) {
+
+      console.error(
+        'Stückzahl-Nachübertragung:', error
+      );
+
+    }
 
     await render();
 
   } catch (error) {
 
-    console.error('Stückzahl-Synchronisierung:', error);
+    console.error('Stückzahl-Speicherung:', error);
 
     alert(
-      'Stückzahl konnte nicht synchronisiert werden.\n\n' +
+      'Stückzahl konnte nicht gespeichert werden.\n\n' +
       error.message
     );
 
@@ -1343,6 +1352,7 @@ async function inventarStueckzahlAendern(produkt, aenderung) {
     stueckzahlSynchronisierungLaeuft = false;
 
   }
+
 }
 
 let produktLoeschungLaeuft = false;
