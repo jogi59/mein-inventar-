@@ -3240,14 +3240,8 @@ async function inventarWarteschlangenschutzTesten() {
 }
 async function inventarNeueProduktanlageSpeichern(produkt) {
 
-const lokalesKonto =
-  inventarLokalesKontoPruefen();
-
-  if (navigator.onLine) {
-
-    await inventarCloudKontoPruefen();
-
-  }
+  const lokalesKonto =
+    inventarLokalesKontoPruefen();
 
   if (!produkt.id ||
       !produkt.name ||
@@ -3259,7 +3253,6 @@ const lokalesKonto =
     );
 
   }
-
   const vorhanden =
     await inventarLokalesProduktLesen(
       produkt.id
