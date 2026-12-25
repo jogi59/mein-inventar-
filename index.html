@@ -2579,6 +2579,46 @@ async function inventarSyncLoeschungAusfuehren(
 
 }
 
+function inventarSyncFehlerEinordnen(error) {
+
+  const code = String(error?.code || '');
+
+  const meldungen = {
+    IV001: 'Produkt wurde auf einem anderen Gerät geändert.',
+    IV002: 'Produkt wurde bereits gelöscht.',
+    IV003: 'Produkt wurde nicht gefunden.',
+    IV004: 'Produkt-ID ist bereits vorhanden.',
+    IV005: 'Vorgangs-ID enthält abweichende Daten.',
+    IV006: 'Keine gültige Anmeldung.',
+    IV007: 'Ungültige Vorgangsdaten.',
+    IV008: 'Ungültiger Fotopfad.'
+  };
+
+  const konflikt = [
+    'IV001',
+    'IV002',
+    'IV003',
+    'IV004'
+  ].includes(code);
+
+  const dauerhafterFehler = [
+    'IV005',
+    'IV007',
+    'IV008'
+  ].includes(code);
+
+  return {
+    code,
+    konflikt,
+    dauerhafterFehler,
+    anmeldungErforderlich: code === 'IV006',
+    meldung: meldungen[code] ||
+      error?.message ||
+      String(error)
+  };
+
+}
+ 
 async function inventarWarteschlangeVerarbeiten() {
 
   const userId =
