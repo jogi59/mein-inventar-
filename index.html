@@ -1279,15 +1279,20 @@ async function inventarOfflineStueckzahlSpeichern(
   };
 
   const vorgang = {
-    id: crypto.randomUUID(),
-    userId: lokalesKonto,
-    produktId: produkt.id,
-    typ: 'stueckzahl',
-    version: produkt.version,
-    stueckzahl: neueStueckzahl,
-    erstelltAm: new Date().toISOString()
-  };
+  id: crypto.randomUUID(),
+  userId: lokalesKonto,
+  produktId: produkt.id,
+  typ: 'stueckzahl',
+  version: produkt.version,
 
+  urspruenglicheStueckzahl: Number(produkt.qty),
+
+  mengenAenderung:
+    neueStueckzahl - Number(produkt.qty),
+
+  stueckzahl: neueStueckzahl,
+  erstelltAm: new Date().toISOString()
+};
   await inventarOfflineAenderungSpeichern(
     aktualisiert,
     vorgang
