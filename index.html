@@ -2579,6 +2579,29 @@ async function inventarSyncLoeschungAusfuehren(
 
 }
 
+async function inventarKonflikteLesen() {
+
+  const userId =
+    inventarLokalesKontoPruefen();
+
+  const warteschlange =
+    await inventarWarteschlangeLesen();
+
+  return warteschlange
+
+    .filter(vorgang =>
+      vorgang.userId === userId &&
+      vorgang.status === 'konflikt'
+    )
+
+    .sort((a, b) =>
+      (a.konfliktSeit || '').localeCompare(
+        b.konfliktSeit || ''
+      )
+    );
+
+}
+ 
 async function inventarSyncKonfliktSpeichern(
   vorgang, fehler
 ) {
