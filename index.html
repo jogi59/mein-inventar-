@@ -3239,16 +3239,8 @@ async function inventarWarteschlangenschutzTesten() {
 
 }
 
-async function inventarNeueProduktanlageSpeichern(produkt)
-  if (inventarUserId &&
-      inventarUserId !== lokalesKonto) {
-
-    throw new Error(
-      'Das angemeldete Konto stimmt nicht ' +
-      'mit dem lokalen Inventar-Konto überein.'
-    );
-
-  }
+const lokalesKonto =
+  inventarLokalesKontoPruefen();
 
   if (navigator.onLine) {
 
