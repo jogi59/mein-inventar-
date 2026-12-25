@@ -3562,10 +3562,16 @@ $('soonCount').textContent = soon.length;
     warningList.append(line);
   });
 
-  // Produktliste
-  let out = $('list');
-  out.innerHTML = '';
+ // Produktliste
+let out = $('list');
 
+out.innerHTML = '';
+
+inventarFotoURLs.forEach(url => {
+  URL.revokeObjectURL(url);
+});
+
+inventarFotoURLs = [];
   rows
     .filter(x=>(x.name+' '+(x.barcode||'')).toLowerCase().includes(q))
     .filter(x=>activeFilter==='all'||dateStatus(x.mhd)===activeFilter)
