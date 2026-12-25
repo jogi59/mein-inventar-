@@ -1317,26 +1317,31 @@ async function inventarStueckzahlAendern(produkt, aenderung) {
       return;
     }
 
-    await inventarOfflineStueckzahlSpeichern(
-      produkt,
-      neueStueckzahl
-    );
+   await inventarOfflineStueckzahlSpeichern(
+  produkt,
+  neueStueckzahl
+);
+
+await render();
+
+try {
+
+  const ergebnis =
+    await inventarAutomatischeNachuebertragung();
+
+  if (ergebnis && ergebnis.erfolgreich > 0) {
 
     await render();
 
-    try {
+  }
 
-      await inventarAutomatischeNachuebertragung();
+} catch (error) {
 
-    } catch (error) {
+  console.error(
+    'Stückzahl-Nachübertragung:', error
+  );
 
-      console.error(
-        'Stückzahl-Nachübertragung:', error
-      );
-
-    }
-
-    await render();
+}
 
   } catch (error) {
 
