@@ -3675,7 +3675,11 @@ async function inventarFotoDiagnose() {
 let inventarFotoURLs = [];
  
 async function render(){
-  let rows = await all();
+
+  let rows = (await all()).filter(
+    x => x.loeschungAusstehend !== true
+  );
+
   let q = $('search').value.toLowerCase();
 
   // Bestandsstatistik
