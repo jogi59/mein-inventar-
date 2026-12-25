@@ -3399,6 +3399,30 @@ async function inventarOfflineAenderungSpeichern(produkt, vorgang) {
     );
   }
 
+// Unabhängige Kopie der Bilddaten erstellen
+if (produkt.photo instanceof Blob) {
+
+  const bildDaten =
+    await produkt.photo.arrayBuffer();
+
+  if (bildDaten.byteLength !== produkt.photo.size) {
+
+    throw new Error(
+      'Produktfoto konnte nicht vollständig gelesen werden.'
+    );
+
+  }
+
+  produkt = {
+    ...produkt,
+    photo: new Blob(
+      [bildDaten],
+      { type: produkt.photo.type }
+    )
+  };
+
+}
+ 
   return new Promise((resolve, reject) => {
 
     const tx = db.transaction(
