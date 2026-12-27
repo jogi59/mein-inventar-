@@ -4021,6 +4021,8 @@ let inventarFotoURLs = [];
  
 async function render(){
 
+  await inventarKonflikteAnzeigen();
+ 
   let rows = (await all()).filter(
     x => x.loeschungAusstehend !== true
   );
