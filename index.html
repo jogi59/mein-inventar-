@@ -385,6 +385,25 @@ footer{color:#687971;font-size:12px;text-align:center;padding:18px}
 <button onclick="inventarKonflikteTesten()">
   ⚠️ Konflikte prüfen
 </button>
+
+<div id="inventarKonfliktBereich"
+     style="display:none;
+            background:#fff3cd;
+            border:2px solid #e0a800;
+            border-radius:14px;
+            padding:14px;
+            margin:12px 0;
+            color:#664d03;">
+
+  <h3 style="margin:0 0 10px;">
+    ⚠️ Synchronisierungskonflikte
+  </h3>
+
+  <p id="inventarKonfliktAnzahl"></p>
+
+  <div id="inventarKonfliktListe"></div>
+
+</div>
  
  <p id="connectionStatus" style="
   background:#e8efeb;
