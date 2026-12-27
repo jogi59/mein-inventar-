@@ -2602,6 +2602,104 @@ async function inventarSyncLoeschungAusfuehren(
 
 }
 
+async function inventarKonflikteAnzeigen() {
+
+  const bereich = $('inventarKonfliktBereich');
+  const anzahl = $('inventarKonfliktAnzahl');
+  const liste = $('inventarKonfliktListe');
+
+  if (!bereich || !anzahl || !liste) return;
+
+  try {
+
+    const konflikte =
+      await inventarKonflikteLesen();
+
+    liste.textContent = '';
+
+    if (konflikte.length === 0) {
+
+      bereich.style.display = 'none';
+      return;
+
+    }
+
+    anzahl.textContent =
+      'Ungelöste Konflikte: ' + konflikte.length;
+
+    for (const konflikt of konflikte) {
+
+      const produkt =
+        await inventarLokalesProduktLesen(
+          konflikt.produktId
+        );
+
+      const karte = document.createElement('div');
+
+      karte.style.background = '#ffffff';
+      karte.style.borderRadius = '10px';
+      karte.style.padding = '12px';
+      karte.style.marginTop = '10px';
+
+      const titel = document.createElement('strong');
+
+      titel.textContent =
+        produkt?.name || konflikt.produktId;
+
+      karte.appendChild(titel);
+
+      const meldung = document.createElement('p');
+
+      meldung.textContent =
+        konflikt.fehlerMeldung;
+
+      karte.appendChild(meldung);
+
+      if (konflikt.typ === 'stueckzahl') {
+
+        const details = document.createElement('p');
+
+        details.style.whiteSpace = 'pre-line';
+
+        details.textContent =
+          'Ursprünglicher Bestand: ' +
+          konflikt.urspruenglicheStueckzahl +
+          '\nLokaler Bestand: ' +
+          (produkt?.qty ?? konflikt.stueckzahl) +
+          '\nEigene Mengenänderung: ' +
+          konflikt.mengenAenderung;
+
+        karte.appendChild(details);
+
+      }
+
+      const code = document.createElement('small');
+
+      code.textContent =
+        'Fehlercode: ' + konflikt.fehlerCode;
+
+      karte.appendChild(code);
+
+      liste.appendChild(karte);
+
+    }
+
+    bereich.style.display = 'block';
+
+  } catch (error) {
+
+    liste.textContent = '';
+    anzahl.textContent =
+      'Konflikte konnten nicht geladen werden.';
+
+    bereich.style.display = 'block';
+
+    console.error('Konfliktanzeige:', error);
+
+  }
+
+}
+ 
 async function inventarKonflikteTesten() {
 
   try {
