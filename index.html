@@ -4149,8 +4149,25 @@ mengenButton.style.marginTop = '8px';
 mengenButton.style.background = '#2463a0';
 mengenButton.style.color = '#ffffff';
 
-mengenButton.disabled = true;
+mengenButton.disabled = false;
 
+mengenButton.onclick = async () => {
+
+  mengenButton.disabled = true;
+
+  try {
+
+    await inventarKonfliktEigeneMengeAnwenden(
+      konflikt
+    );
+
+  } finally {
+
+    mengenButton.disabled = false;
+
+  }
+
+};
 karte.appendChild(mengenButton);
        
       }
