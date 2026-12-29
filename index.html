@@ -2610,6 +2610,76 @@ async function inventarSyncLoeschungAusfuehren(
 
 }
 
+async function inventarKonfliktProduktVorbereiten(vorbereitung) {
+
+  const datensatz =
+    await inventarKonfliktCloudDatensatzLesen(
+      vorbereitung
+    );
+
+  let produkt =
+    await inventarProduktUmwandeln(
+      datensatz,
+      vorbereitung.produkt
+    );
+
+  if (
+    String(produkt.id) !==
+    String(vorbereitung.vorgang.produktId) ||
+    produkt.version !== vorbereitung.cloud.version ||
+    produkt.qty !== vorbereitung.cloud.stueckzahl
+  ) {
+
+    throw new Error(
+      'Vorbereitete Produktdaten stimmen nicht überein.'
+    );
+
+  }
+
+  if (datensatz.foto_pfad) {
+
+    if (
+      !(produkt.photo instanceof Blob) ||
+      produkt.photo.size === 0
+    ) {
+
+      throw new Error(
+        'Cloud-Produktfoto fehlt oder ist ungültig.'
+      );
+
+    }
+
+    const bildDaten =
+      await produkt.photo.arrayBuffer();
+
+    if (bildDaten.byteLength !== produkt.photo.size) {
+
+      throw new Error(
+        'Produktfoto konnte nicht vollständig gelesen werden.'
+      );
+
+    }
+
+    produkt = {
+      ...produkt,
+      photo: new Blob(
+        [bildDaten],
+        { type: produkt.photo.type }
+      )
+    };
+
+  }
+
+  inventarLokalesKontoPruefen();
+
+  return {
+    ...produkt,
+    syncAusstehend: false,
+    loeschungAusstehend: false
+  };
+
+}
+ 
 async function inventarKonfliktCloudDatensatzLesen(vorbereitung) {
 
   const userId =
