@@ -2606,6 +2606,98 @@ async function inventarSyncLoeschungAusfuehren(
 
 }
 
+async function inventarKonfliktAufloesungVorbereiten(konflikt) {
+
+  const pruefung =
+    await inventarKonfliktVorgangPruefen(konflikt);
+
+  if (pruefung.bereitsAusgefuehrt) {
+
+    throw new Error(
+      'Vorgang wurde bereits ausgeführt. ' +
+      'Eine gesonderte Abschlussprüfung ist erforderlich.'
+    );
+
+  }
+
+  const vorgang = pruefung.vorgang;
+
+  const produkt =
+    await inventarLokalesProduktLesen(
+      vorgang.produktId
+    );
+
+  const menge =
+    inventarKonfliktMengePruefen(
+      vorgang,
+      produkt
+    );
+
+  const warteschlange =
+    await inventarWarteschlangeLesen();
+
+  const passendeVorgaenge =
+    warteschlange.filter(eintrag =>
+      String(eintrag.produktId) ===
+      String(vorgang.produktId)
+    );
+
+  if (
+    passendeVorgaenge.length !== 1 ||
+    passendeVorgaenge[0].id !== vorgang.id
+  ) {
+
+    throw new Error(
+      'Weitere oder abweichende Produktvorgänge vorhanden.'
+    );
+
+  }
+
+  const cloud =
+    await inventarKonfliktCloudProduktLesen(vorgang);
+
+  if (!cloud.vorhanden || cloud.geloescht) {
+
+    throw new Error(
+      'Cloud-Produkt fehlt oder wurde gelöscht.'
+    );
+
+  }
+
+  if (
+    String(cloud.produktId) !==
+    String(vorgang.produktId) ||
+    !Number.isSafeInteger(cloud.version) ||
+    cloud.version <= vorgang.version ||
+    !Number.isSafeInteger(cloud.stueckzahl) ||
+    cloud.stueckzahl < 0
+  ) {
+
+    throw new Error(
+      'Cloud-Bestand oder Cloud-Version ist ungültig.'
+    );
+
+  }
+
+  const neuerBestand =
+    cloud.stueckzahl + menge.aenderung;
+
+  const mengenAenderungMoeglich =
+    Number.isSafeInteger(neuerBestand) &&
+    neuerBestand >= 0 &&
+    neuerBestand <= 2147483647;
+
+  return {
+    vorgang,
+    produkt,
+    menge,
+    cloud,
+    neuerBestand,
+    mengenAenderungMoeglich
+  };
+
+}
+ 
 function inventarKonfliktMengePruefen(vorgang, produkt) {
 
   if (!vorgang || !produkt ||
