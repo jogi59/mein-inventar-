@@ -2614,6 +2614,101 @@ async function inventarSyncLoeschungAusfuehren(
 
 }
 
+async function inventarKonfliktEigeneMengeAnwenden(
+  konflikt
+) {
+
+  let lokalGespeichert = false;
+
+  try {
+
+    await inventarGeschuetzterVorgang(async () => {
+
+      const vorbereitung =
+        await inventarKonfliktAufloesungVorbereiten(
+          konflikt
+        );
+
+      const neuerVorgang =
+        inventarKonfliktNeuenVorgangVorbereiten(
+          vorbereitung
+        );
+
+      const produkt =
+        await inventarKonfliktMengenProduktVorbereiten(
+          vorbereitung,
+          neuerVorgang
+        );
+
+      const aenderung =
+        neuerVorgang.mengenAenderung;
+
+      const aenderungText =
+        aenderung > 0
+          ? '+' + aenderung
+          : String(aenderung);
+
+      const bestaetigt = confirm(
+        'Eigene Mengenänderung anwenden?\n\n' +
+        'Produkt: ' + produkt.name + '\n' +
+        'Aktueller Cloud-Bestand: ' +
+          vorbereitung.cloud.stueckzahl + '\n' +
+        'Eigene Mengenänderung: ' +
+          aenderungText + '\n' +
+        'Neuer Bestand: ' + produkt.qty + '\n\n' +
+        'Deine Mengenänderung bleibt erhalten.\n\n' +
+        'Möchtest du fortfahren?'
+      );
+
+      if (!bestaetigt) return;
+
+      await inventarKonfliktAbschlussPruefen(
+        vorbereitung
+      );
+
+      await inventarKonfliktMengeAtomarSpeichern(
+        vorbereitung,
+        produkt,
+        neuerVorgang
+      );
+
+      lokalGespeichert = true;
+
+      await render();
+
+      alert(
+        'Mengenänderung lokal gespeichert.\n\n' +
+        'Produkt: ' + produkt.name + '\n' +
+        'Neuer Bestand: ' + produkt.qty + '\n\n' +
+        'Die Übertragung an Supabase steht noch aus.'
+      );
+
+    });
+
+  } catch (error) {
+
+    if (lokalGespeichert) {
+
+      alert(
+        'Mengenänderung wurde lokal gespeichert.\n\n' +
+        'Die Anzeige konnte nicht vollständig ' +
+        'aktualisiert werden.\n\n' +
+        'Bitte starte die App neu.'
+      );
+
+    } else {
+
+      alert(
+        'Mengen-Konfliktauflösung fehlgeschlagen:\n\n' +
+        (error.message || String(error))
+      );
+
+    }
+
+  }
+
+}
+ 
 async function inventarKonfliktMengeAtomarSpeichern(
   vorbereitung, produkt, neuerVorgang
 ) {
