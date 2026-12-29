@@ -2614,6 +2614,84 @@ async function inventarSyncLoeschungAusfuehren(
 
 }
 
+async function inventarKonfliktMengenProduktVorbereiten(
+  vorbereitung, neuerVorgang
+) {
+
+  const userId =
+    inventarLokalesKontoPruefen();
+
+  const alt = vorbereitung.vorgang;
+  const cloud = vorbereitung.cloud;
+
+  if (
+    !neuerVorgang ||
+    !neuerVorgang.id ||
+    neuerVorgang.id === alt.id ||
+    neuerVorgang.userId !== userId ||
+    alt.userId !== userId ||
+    neuerVorgang.typ !== 'stueckzahl' ||
+    neuerVorgang.status !== undefined ||
+    String(neuerVorgang.produktId) !==
+      String(alt.produktId) ||
+    neuerVorgang.version !== cloud.version ||
+    neuerVorgang.urspruenglicheStueckzahl !==
+      cloud.stueckzahl ||
+    neuerVorgang.mengenAenderung !==
+      alt.mengenAenderung ||
+    neuerVorgang.stueckzahl !==
+      vorbereitung.neuerBestand ||
+    vorbereitung.mengenAenderungMoeglich !== true
+  ) {
+
+    throw new Error(
+      'Neuer Synchronisierungsauftrag ist ungültig.'
+    );
+
+  }
+
+  if (
+    !Number.isSafeInteger(neuerVorgang.stueckzahl) ||
+    neuerVorgang.stueckzahl < 0 ||
+    neuerVorgang.stueckzahl > 2147483647 ||
+    cloud.stueckzahl + neuerVorgang.mengenAenderung !==
+      neuerVorgang.stueckzahl
+  ) {
+
+    throw new Error(
+      'Neue Stückzahl ist ungültig.'
+    );
+
+  }
+
+  const produkt =
+    await inventarKonfliktProduktVorbereiten(
+      vorbereitung
+    );
+
+  if (
+    inventarLokalesKontoPruefen() !== userId ||
+    String(produkt.id) !==
+      String(neuerVorgang.produktId) ||
+    produkt.version !== neuerVorgang.version ||
+    produkt.qty !== cloud.stueckzahl
+  ) {
+
+    throw new Error(
+      'Produkt und neuer Auftrag stimmen nicht überein.'
+    );
+
+  }
+
+  return {
+    ...produkt,
+    qty: neuerVorgang.stueckzahl,
+    syncAusstehend: true,
+    loeschungAusstehend: false
+  };
+
+}
+ 
 function inventarKonfliktNeuenVorgangVorbereiten(
   vorbereitung
 ) {
