@@ -2614,6 +2614,90 @@ async function inventarSyncLoeschungAusfuehren(
 
 }
 
+async function inventarKonfliktAbschlussPruefen(
+  vorbereitung
+) {
+
+  const pruefung =
+    await inventarKonfliktVorgangPruefen(
+      vorbereitung.vorgang
+    );
+
+  if (pruefung.bereitsAusgefuehrt) {
+
+    throw new Error(
+      'Vorgang wurde zwischenzeitlich ausgeführt. ' +
+      'Gesonderte Abschlussprüfung erforderlich.'
+    );
+
+  }
+
+  const gespeichert = pruefung.vorgang;
+  const original = vorbereitung.vorgang;
+
+  const pruefFelder = [
+    'id',
+    'userId',
+    'produktId',
+    'typ',
+    'status',
+    'fehlerCode',
+    'version',
+    'stueckzahl',
+    'urspruenglicheStueckzahl',
+    'mengenAenderung',
+    'konfliktSeit'
+  ];
+
+  if (
+    pruefFelder.some(
+      feld => gespeichert[feld] !== original[feld]
+    )
+  ) {
+
+    throw new Error(
+      'Konfliktauftrag wurde erneut verändert.'
+    );
+
+  }
+
+  const cloud =
+    await inventarKonfliktCloudProduktLesen(
+      gespeichert
+    );
+
+  if (
+    !cloud.vorhanden ||
+    cloud.geloescht ||
+    String(cloud.produktId) !==
+      String(original.produktId) ||
+    cloud.version !== vorbereitung.cloud.version ||
+    cloud.stueckzahl !== vorbereitung.cloud.stueckzahl ||
+    cloud.geaendertAm !== vorbereitung.cloud.geaendertAm
+  ) {
+
+    throw new Error(
+      'Cloud-Produkt wurde erneut verändert. ' +
+      'Bitte Konflikt erneut prüfen.'
+    );
+
+  }
+
+  if (
+    inventarLokalesKontoPruefen() !==
+    gespeichert.userId
+  ) {
+
+    throw new Error(
+      'Kontozuordnung wurde verändert.'
+    );
+
+  }
+
+  return true;
+
+}
+ 
 async function inventarKonfliktCloudAtomarSpeichern(
   vorbereitung, produkt
 ) {
