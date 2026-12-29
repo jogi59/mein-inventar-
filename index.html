@@ -2784,6 +2784,34 @@ try {
 }
 
 karte.appendChild(cloudDetails);
+
+const cloudButton = document.createElement('button');
+
+cloudButton.textContent =
+  '☁️ Cloud-Bestand übernehmen';
+
+cloudButton.style.width = '100%';
+cloudButton.style.marginTop = '8px';
+cloudButton.style.background = '#183b35';
+cloudButton.style.color = '#ffffff';
+
+cloudButton.disabled = true;
+
+karte.appendChild(cloudButton);
+
+const mengenButton = document.createElement('button');
+
+mengenButton.textContent =
+  '🔄 Eigene Mengenänderung anwenden';
+
+mengenButton.style.width = '100%';
+mengenButton.style.marginTop = '8px';
+mengenButton.style.background = '#2463a0';
+mengenButton.style.color = '#ffffff';
+
+mengenButton.disabled = true;
+
+karte.appendChild(mengenButton);
        
       }
 
