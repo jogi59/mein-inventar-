@@ -2606,6 +2606,80 @@ async function inventarSyncLoeschungAusfuehren(
 
 }
 
+function inventarKonfliktMengePruefen(vorgang, produkt) {
+
+  if (!vorgang || !produkt ||
+      vorgang.status !== 'konflikt' ||
+      vorgang.typ !== 'stueckzahl' ||
+      vorgang.fehlerCode !== 'IV001') {
+
+    throw new Error(
+      'Kein gültiger Stückzahlkonflikt.'
+    );
+
+  }
+
+  const userId =
+    inventarLokalesKontoPruefen();
+
+  if (vorgang.userId !== userId ||
+      String(produkt.id) !==
+      String(vorgang.produktId) ||
+      produkt.syncAusstehend !== true ||
+      produkt.loeschungAusstehend === true) {
+
+    throw new Error(
+      'Produkt und Konfliktauftrag stimmen nicht überein.'
+    );
+
+  }
+
+  const original =
+    vorgang.urspruenglicheStueckzahl;
+
+  const aenderung =
+    vorgang.mengenAenderung;
+
+  const ziel =
+    vorgang.stueckzahl;
+
+  if (
+    !Number.isSafeInteger(original) ||
+    !Number.isSafeInteger(aenderung) ||
+    !Number.isSafeInteger(ziel) ||
+    original < 0 ||
+    ziel < 0 ||
+    aenderung === 0 ||
+    original + aenderung !== ziel
+  ) {
+
+    throw new Error(
+      'Gespeicherte Mengenänderung ist ungültig.'
+    );
+
+  }
+
+  if (
+    !Number.isSafeInteger(vorgang.version) ||
+    vorgang.version < 1 ||
+    produkt.version !== vorgang.version ||
+    produkt.qty !== ziel
+  ) {
+
+    throw new Error(
+      'Lokaler Bestand oder Produktversion stimmt nicht überein.'
+    );
+
+  }
+
+  return {
+    original,
+    aenderung,
+    ziel
+  };
+
+}
+ 
 async function inventarKonfliktVorgangTesten() {
 
   try {
