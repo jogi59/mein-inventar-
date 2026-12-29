@@ -2606,6 +2606,64 @@ async function inventarSyncLoeschungAusfuehren(
 
 }
 
+async function inventarKonfliktAufloesungTesten() {
+
+  try {
+
+    await inventarGeschuetzterVorgang(async () => {
+
+      const konflikte =
+        await inventarKonflikteLesen();
+
+      if (konflikte.length !== 1) {
+
+        throw new Error(
+          'Für diesen Test muss genau ein Konflikt vorhanden sein.'
+        );
+
+      }
+
+      const ergebnis =
+        await inventarKonfliktAufloesungVorbereiten(
+          konflikte[0]
+        );
+
+      alert(
+        'Konfliktauflösungsprüfung erfolgreich\n\n' +
+        'Produkt: ' +
+        ergebnis.produkt.name +
+        '\nUrsprünglicher Bestand: ' +
+        ergebnis.menge.original +
+        '\nLokaler Bestand: ' +
+        ergebnis.menge.ziel +
+        '\nEigene Mengenänderung: ' +
+        ergebnis.menge.aenderung +
+        '\nLokale Version: ' +
+        ergebnis.produkt.version +
+        '\n\nCloud-Bestand: ' +
+        ergebnis.cloud.stueckzahl +
+        '\nCloud-Version: ' +
+        ergebnis.cloud.version +
+        '\nMöglicher neuer Bestand: ' +
+        ergebnis.neuerBestand +
+        '\nMengenänderung möglich: ' +
+        (ergebnis.mengenAenderungMoeglich ? 'JA' : 'NEIN') +
+        '\n\nAlle Vorbereitungsprüfungen bestanden.'
+      );
+
+    });
+
+  } catch (error) {
+
+    alert(
+      'Konfliktauflösungsprüfung fehlgeschlagen:\n\n' +
+      (error.message || String(error))
+    );
+
+  }
+
+}
+ 
 async function inventarKonfliktAufloesungVorbereiten(konflikt) {
 
   const pruefung =
