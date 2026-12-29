@@ -2602,6 +2602,53 @@ async function inventarSyncLoeschungAusfuehren(
 
 }
 
+async function inventarKonfliktVorgangTesten() {
+
+  try {
+
+    const konflikte =
+      await inventarKonflikteLesen();
+
+    if (konflikte.length !== 1) {
+
+      throw new Error(
+        'Für diesen Test muss genau ein Konflikt vorhanden sein.'
+      );
+
+    }
+
+    const ergebnis =
+      await inventarKonfliktVorgangPruefen(
+        konflikte[0]
+      );
+
+    alert(
+      'Serverseitige Vorgangsprüfung\n\n' +
+      'Vorgangs-ID: ' +
+      ergebnis.vorgang.id +
+      '\n\nProdukt-ID: ' +
+      ergebnis.vorgang.produktId +
+      '\nVorgangstyp: ' +
+      ergebnis.vorgang.typ +
+      '\nKonfliktstatus: ' +
+      ergebnis.vorgang.status +
+      '\nBereits ausgeführt: ' +
+      (ergebnis.bereitsAusgefuehrt ? 'JA' : 'NEIN') +
+      '\n\nServerantwort:\n' +
+      JSON.stringify(ergebnis.serverDaten, null, 2)
+    );
+
+  } catch (error) {
+
+    alert(
+      'Vorgangsprüfung fehlgeschlagen:\n\n' +
+      (error.message || String(error))
+    );
+
+  }
+
+}
+ 
 async function inventarKonfliktVorgangPruefen(konflikt) {
 
   const userId =
