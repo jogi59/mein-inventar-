@@ -2614,6 +2614,193 @@ async function inventarSyncLoeschungAusfuehren(
 
 }
 
+async function inventarKonfliktMengeAtomarSpeichern(
+  vorbereitung, produkt, neuerVorgang
+) {
+
+  const userId =
+    inventarLokalesKontoPruefen();
+
+  const alt = vorbereitung.vorgang;
+  const cloud = vorbereitung.cloud;
+
+  if (
+    alt.userId !== userId ||
+    neuerVorgang.userId !== userId ||
+    alt.status !== 'konflikt' ||
+    alt.typ !== 'stueckzahl' ||
+    alt.fehlerCode !== 'IV001' ||
+    !neuerVorgang.id ||
+    neuerVorgang.id === alt.id ||
+    neuerVorgang.typ !== 'stueckzahl' ||
+    neuerVorgang.status !== undefined ||
+    String(neuerVorgang.produktId) !==
+      String(alt.produktId) ||
+    produkt.id !== vorbereitung.produkt.id ||
+    String(produkt.id) !== String(alt.produktId) ||
+    produkt.version !== cloud.version ||
+    neuerVorgang.version !== cloud.version ||
+    neuerVorgang.urspruenglicheStueckzahl !==
+      cloud.stueckzahl ||
+    neuerVorgang.mengenAenderung !==
+      alt.mengenAenderung ||
+    neuerVorgang.stueckzahl !==
+      vorbereitung.neuerBestand ||
+    cloud.stueckzahl + neuerVorgang.mengenAenderung !==
+      neuerVorgang.stueckzahl ||
+    produkt.qty !== neuerVorgang.stueckzahl ||
+    !Number.isSafeInteger(produkt.qty) ||
+    produkt.qty < 0 ||
+    produkt.qty > 2147483647 ||
+    vorbereitung.mengenAenderungMoeglich !== true ||
+    produkt.syncAusstehend !== true ||
+    produkt.loeschungAusstehend !== false
+  ) {
+
+    throw new Error(
+      'Vorbereitete Mengenänderung ist ungültig.'
+    );
+
+  }
+
+  return new Promise((resolve, reject) => {
+
+    const tx = db.transaction(
+      [STORE, SYNC_STORE],
+      'readwrite'
+    );
+
+    const produktStore =
+      tx.objectStore(STORE);
+
+    const syncStore =
+      tx.objectStore(SYNC_STORE);
+
+    let eigenerFehler = null;
+
+    tx.oncomplete = () => resolve();
+
+    tx.onerror = () => reject(
+      eigenerFehler || tx.error
+    );
+
+    tx.onabort = () => reject(
+      eigenerFehler || tx.error ||
+      new Error('Konfliktauflösung abgebrochen.')
+    );
+
+    const anfrage = syncStore.getAll();
+
+    anfrage.onsuccess = () => {
+
+      try {
+
+        const passende = anfrage.result.filter(
+          eintrag =>
+            String(eintrag.produktId) ===
+            String(alt.produktId)
+        );
+
+        if (passende.length !== 1) {
+
+          throw new Error(
+            'Anzahl der Produktvorgänge ist ungültig.'
+          );
+
+        }
+
+        const gespeichert = passende[0];
+
+        const pruefFelder = [
+          'id',
+          'userId',
+          'produktId',
+          'typ',
+          'status',
+          'fehlerCode',
+          'version',
+          'stueckzahl',
+          'urspruenglicheStueckzahl',
+          'mengenAenderung',
+          'konfliktSeit'
+        ];
+
+        if (
+          pruefFelder.some(
+            feld => gespeichert[feld] !== alt[feld]
+          )
+        ) {
+
+          throw new Error(
+            'Konfliktauftrag wurde verändert.'
+          );
+
+        }
+
+        if (
+          anfrage.result.some(
+            eintrag => eintrag.id === neuerVorgang.id
+          )
+        ) {
+
+          throw new Error(
+            'Neue Vorgangs-ID ist bereits vorhanden.'
+          );
+
+        }
+
+        const produktAnfrage =
+          produktStore.get(produkt.id);
+
+        produktAnfrage.onsuccess = () => {
+
+          try {
+
+            if (
+              inventarLokalesKontoPruefen() !== userId
+            ) {
+
+              throw new Error(
+                'Kontozuordnung wurde verändert.'
+              );
+
+            }
+
+            const lokal = produktAnfrage.result;
+
+            inventarKonfliktMengePruefen(
+              gespeichert,
+              lokal
+            );
+
+            produktStore.put(produkt);
+
+            syncStore.delete(gespeichert.id);
+
+            syncStore.add(neuerVorgang);
+
+          } catch (error) {
+
+            eigenerFehler = error;
+            tx.abort();
+
+          }
+
+        };
+
+      } catch (error) {
+
+        eigenerFehler = error;
+        tx.abort();
+
+      }
+
+    };
+
+  });
+
+}
+ 
 async function inventarKonfliktMengenProduktVorbereiten(
   vorbereitung, neuerVorgang
 ) {
