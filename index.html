@@ -3673,8 +3673,25 @@ cloudButton.style.marginTop = '8px';
 cloudButton.style.background = '#183b35';
 cloudButton.style.color = '#ffffff';
 
-cloudButton.disabled = true;
+cloudButton.disabled = false;
 
+cloudButton.onclick = async () => {
+
+  cloudButton.disabled = true;
+
+  try {
+
+    await inventarKonfliktCloudUebernehmen(
+      konflikt
+    );
+
+  } finally {
+
+    cloudButton.disabled = false;
+
+  }
+
+};
 karte.appendChild(cloudButton);
 
 const mengenButton = document.createElement('button');
