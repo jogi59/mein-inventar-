@@ -2610,6 +2610,82 @@ async function inventarSyncLoeschungAusfuehren(
 
 }
 
+async function inventarKonfliktProduktTesten() {
+
+  try {
+
+    await inventarGeschuetzterVorgang(async () => {
+
+      const konflikte =
+        await inventarKonflikteLesen();
+
+      if (konflikte.length !== 1) {
+
+        throw new Error(
+          'Für diesen Test muss genau ein Konflikt vorhanden sein.'
+        );
+
+      }
+
+      const vorbereitung =
+        await inventarKonfliktAufloesungVorbereiten(
+          konflikte[0]
+        );
+
+      const produkt =
+        await inventarKonfliktProduktVorbereiten(
+          vorbereitung
+        );
+
+      let bildBytes = 0;
+
+      if (produkt.photo instanceof Blob) {
+
+        const bildDaten =
+          await produkt.photo.arrayBuffer();
+
+        bildBytes = bildDaten.byteLength;
+
+        if (bildBytes !== produkt.photo.size) {
+
+          throw new Error(
+            'Vorbereitetes Produktfoto ist unvollständig.'
+          );
+
+        }
+
+      }
+
+      alert(
+        'Produktvorbereitung erfolgreich\n\n' +
+        'Produkt: ' + produkt.name +
+        '\nStückzahl: ' + produkt.qty +
+        '\nVersion: ' + produkt.version +
+        '\nMHD: ' + produkt.mhd +
+        '\n\nFotopfad vorhanden: ' +
+        (produkt.fotoPfad ? 'JA' : 'NEIN') +
+        '\nFoto vorhanden: ' +
+        (produkt.photo instanceof Blob ? 'JA' : 'NEIN') +
+        '\nLesbare Bildbytes: ' + bildBytes +
+        '\nSynchronisierung ausstehend: ' +
+        (produkt.syncAusstehend ? 'JA' : 'NEIN') +
+        '\n\nProdukt wurde nur vorbereitet.' +
+        '\nKeine Daten wurden gespeichert.'
+      );
+
+    });
+
+  } catch (error) {
+
+    alert(
+      'Produktvorbereitung fehlgeschlagen:\n\n' +
+      (error.message || String(error))
+    );
+
+  }
+
+}
+ 
 async function inventarKonfliktProduktVorbereiten(vorbereitung) {
 
   const datensatz =
