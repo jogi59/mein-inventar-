@@ -2614,6 +2614,91 @@ async function inventarSyncLoeschungAusfuehren(
 
 }
 
+function inventarKonfliktNeuenVorgangVorbereiten(
+  vorbereitung
+) {
+
+  const userId =
+    inventarLokalesKontoPruefen();
+
+  const alt = vorbereitung.vorgang;
+  const cloud = vorbereitung.cloud;
+  const menge = vorbereitung.menge;
+
+  if (
+    alt.userId !== userId ||
+    alt.status !== 'konflikt' ||
+    alt.typ !== 'stueckzahl' ||
+    alt.fehlerCode !== 'IV001'
+  ) {
+
+    throw new Error(
+      'Ungültiger Stückzahlkonflikt.'
+    );
+
+  }
+
+  if (
+    !cloud.vorhanden ||
+    cloud.geloescht ||
+    String(cloud.produktId) !==
+      String(alt.produktId) ||
+    !Number.isSafeInteger(cloud.version) ||
+    cloud.version <= alt.version ||
+    !Number.isSafeInteger(cloud.stueckzahl) ||
+    cloud.stueckzahl < 0 ||
+    cloud.stueckzahl > 2147483647
+  ) {
+
+    throw new Error(
+      'Ungültiger Cloud-Bestand.'
+    );
+
+  }
+
+  if (
+    !Number.isSafeInteger(menge.aenderung) ||
+    menge.aenderung === 0 ||
+    menge.aenderung !== alt.mengenAenderung
+  ) {
+
+    throw new Error(
+      'Ungültige Mengenänderung.'
+    );
+
+  }
+
+  const neuerBestand =
+    cloud.stueckzahl + menge.aenderung;
+
+  if (
+    !Number.isSafeInteger(neuerBestand) ||
+    neuerBestand < 0 ||
+    neuerBestand > 2147483647 ||
+    neuerBestand !== vorbereitung.neuerBestand ||
+    vorbereitung.mengenAenderungMoeglich !== true
+  ) {
+
+    throw new Error(
+      'Mengenänderung kann nicht angewendet werden.'
+    );
+
+  }
+
+  return {
+    id: crypto.randomUUID(),
+    userId: userId,
+    produktId: alt.produktId,
+    typ: 'stueckzahl',
+    version: cloud.version,
+    urspruenglicheStueckzahl: cloud.stueckzahl,
+    mengenAenderung: menge.aenderung,
+    stueckzahl: neuerBestand,
+    erstelltAm: new Date().toISOString()
+  };
+
+}
+ 
 async function inventarKonfliktCloudUebernehmen(konflikt) {
 
   try {
