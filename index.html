@@ -2614,6 +2614,86 @@ async function inventarSyncLoeschungAusfuehren(
 
 }
 
+async function inventarKonfliktCloudUebernehmen(konflikt) {
+
+  try {
+
+    await inventarGeschuetzterVorgang(async () => {
+
+      const vorbereitung =
+        await inventarKonfliktAufloesungVorbereiten(
+          konflikt
+        );
+
+      const produkt =
+        await inventarKonfliktProduktVorbereiten(
+          vorbereitung
+        );
+
+      const bestaetigt = confirm(
+        'Cloud-Bestand übernehmen?\n\n' +
+        'Produkt: ' + produkt.name +
+        '\nLokaler Bestand: ' +
+        vorbereitung.menge.ziel +
+        '\nCloud-Bestand: ' +
+        produkt.qty +
+        '\n\nDie eigene Mengenänderung wird verworfen.' +
+        '\n\nMöchtest du fortfahren?'
+      );
+
+      if (!bestaetigt) {
+        return;
+      }
+
+      await inventarKonfliktAbschlussPruefen(
+        vorbereitung
+      );
+
+      await inventarKonfliktCloudAtomarSpeichern(
+        vorbereitung,
+        produkt
+      );
+
+      try {
+
+        await render();
+
+      } catch (anzeigeFehler) {
+
+        console.error(
+          'Anzeige konnte nicht aktualisiert werden:',
+          anzeigeFehler
+        );
+
+        alert(
+          'Cloud-Bestand wurde gespeichert.\n\n' +
+          'Bitte starte die App neu.'
+        );
+
+        return;
+
+      }
+
+      alert(
+        'Konflikt erfolgreich aufgelöst.\n\n' +
+        'Produkt: ' + produkt.name +
+        '\nÜbernommener Bestand: ' + produkt.qty +
+        '\nProduktversion: ' + produkt.version
+      );
+
+    });
+
+  } catch (error) {
+
+    alert(
+      'Cloud-Übernahme fehlgeschlagen:\n\n' +
+      (error.message || String(error))
+    );
+
+  }
+
+}
+ 
 async function inventarKonfliktAbschlussPruefen(
   vorbereitung
 ) {
