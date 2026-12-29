@@ -2602,6 +2602,89 @@ async function inventarSyncLoeschungAusfuehren(
 
 }
 
+async function inventarKonfliktVorgangPruefen(konflikt) {
+
+  const userId =
+    await inventarCloudKontoPruefen();
+
+  if (!konflikt ||
+      konflikt.userId !== userId ||
+      konflikt.status !== 'konflikt' ||
+      !konflikt.id ||
+      !konflikt.produktId) {
+
+    throw new Error(
+      'Ungültiger Konfliktauftrag.'
+    );
+
+  }
+
+  const warteschlange =
+    await inventarWarteschlangeLesen();
+
+  const gespeichert =
+    warteschlange.find(
+      vorgang => vorgang.id === konflikt.id
+    );
+
+  if (!gespeichert ||
+      gespeichert.userId !== userId ||
+      gespeichert.status !== 'konflikt' ||
+      gespeichert.typ !== konflikt.typ ||
+      String(gespeichert.produktId) !==
+      String(konflikt.produktId)) {
+
+    throw new Error(
+      'Konfliktauftrag wurde zwischenzeitlich verändert.'
+    );
+
+  }
+
+  const { data, error } =
+    await supabaseClient.rpc(
+      'inventar_sync_vorgang_pruefen',
+      {
+        p_vorgang_id: gespeichert.id
+      }
+    );
+
+  if (error) {
+    throw error;
+  }
+
+  if (!data ||
+      typeof data.bereits_ausgefuehrt !== 'boolean') {
+
+    throw new Error(
+      'Ungültige Antwort der Vorgangsprüfung.'
+    );
+
+  }
+
+  if (data.bereits_ausgefuehrt) {
+
+    if (
+      String(data.produkt_id) !==
+      String(gespeichert.produktId) ||
+      data.vorgang_typ !== gespeichert.typ
+    ) {
+
+      throw new Error(
+        'Servervorgang stimmt nicht mit Konflikt überein.'
+      );
+
+    }
+
+  }
+
+  return {
+    bereitsAusgefuehrt: data.bereits_ausgefuehrt,
+    vorgang: gespeichert,
+    serverDaten: data
+  };
+
+}
+ 
 async function inventarKonfliktCloudProduktLesen(konflikt) {
 
   const userId =
