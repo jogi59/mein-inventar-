@@ -2723,7 +2723,68 @@ async function inventarKonflikteAnzeigen() {
           konflikt.mengenAenderung;
 
         karte.appendChild(details);
+const cloudDetails = document.createElement('p');
 
+cloudDetails.style.whiteSpace = 'pre-line';
+cloudDetails.style.fontWeight = 'bold';
+
+try {
+
+  const cloud =
+    await inventarKonfliktCloudProduktLesen(konflikt);
+
+  if (!cloud.vorhanden) {
+
+    cloudDetails.textContent =
+      'Cloud-Produkt nicht vorhanden.';
+
+  } else if (cloud.geloescht) {
+
+    cloudDetails.textContent =
+      'Cloud-Produkt wurde gelöscht.';
+
+  } else {
+
+    const neuerBestand =
+      cloud.stueckzahl + konflikt.mengenAenderung;
+
+    cloudDetails.textContent =
+      'Aktueller Cloud-Bestand: ' +
+      cloud.stueckzahl +
+      '\nCloud-Version: ' +
+      cloud.version;
+
+    if (
+      Number.isSafeInteger(cloud.stueckzahl) &&
+      Number.isSafeInteger(konflikt.mengenAenderung) &&
+      Number.isSafeInteger(neuerBestand) &&
+      neuerBestand >= 0
+    ) {
+
+      cloudDetails.textContent +=
+        '\nMöglicher neuer Bestand: ' +
+        neuerBestand;
+
+    } else {
+
+      cloudDetails.textContent +=
+        '\nMengenänderung nicht anwendbar.';
+
+    }
+
+  }
+
+} catch (error) {
+
+  cloudDetails.textContent =
+    'Cloud-Bestand momentan nicht abrufbar.';
+
+  console.error('Konflikt-Cloud-Abfrage:', error);
+
+}
+
+karte.appendChild(cloudDetails);
+       
       }
 
       const code = document.createElement('small');
