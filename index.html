@@ -2610,6 +2610,58 @@ async function inventarSyncLoeschungAusfuehren(
 
 }
 
+async function inventarKonfliktCloudDatensatzLesen(vorbereitung) {
+
+  const userId =
+    await inventarCloudKontoPruefen();
+
+  const vorgang = vorbereitung.vorgang;
+  const cloud = vorbereitung.cloud;
+
+  if (vorgang.userId !== userId) {
+
+    throw new Error(
+      'Kontozuordnung stimmt nicht überein.'
+    );
+
+  }
+
+  const { data, error } =
+    await supabaseClient
+      .from('inventar_produkte')
+      .select('*')
+      .eq('user_id', userId)
+      .eq('produkt_id', String(vorgang.produktId))
+      .maybeSingle();
+
+  if (error) {
+    throw error;
+  }
+
+  if (!data || data.geloescht_am !== null) {
+
+    throw new Error(
+      'Cloud-Produkt fehlt oder wurde gelöscht.'
+    );
+
+  }
+
+  if (
+    Number(data.version) !== cloud.version ||
+    Number(data.stueckzahl) !== cloud.stueckzahl
+  ) {
+
+    throw new Error(
+      'Cloud-Bestand wurde erneut geändert. ' +
+      'Bitte Konflikt erneut prüfen.'
+    );
+
+  }
+
+  return data;
+
+}
+ 
 async function inventarKonfliktAufloesungTesten() {
 
   try {
