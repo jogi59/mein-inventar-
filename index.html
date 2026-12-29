@@ -2602,6 +2602,59 @@ async function inventarSyncLoeschungAusfuehren(
 
 }
 
+async function inventarKonfliktCloudProduktLesen(konflikt) {
+
+  const userId =
+    await inventarCloudKontoPruefen();
+
+  if (!konflikt ||
+      konflikt.userId !== userId ||
+      !konflikt.produktId ||
+      konflikt.status !== 'konflikt') {
+
+    throw new Error(
+      'Ungültiger Konfliktauftrag.'
+    );
+
+  }
+
+  const { data, error } =
+    await supabaseClient
+      .from('inventar_produkte')
+      .select(
+        'produkt_id, produktname, ' +
+        'stueckzahl, version, ' +
+        'geaendert_am, geloescht_am'
+      )
+      .eq('user_id', userId)
+      .eq('produkt_id', String(konflikt.produktId))
+      .maybeSingle();
+
+  if (error) {
+    throw error;
+  }
+
+  if (!data) {
+
+    return {
+      vorhanden: false,
+      geloescht: false
+    };
+
+  }
+
+  return {
+    vorhanden: true,
+    geloescht: data.geloescht_am !== null,
+    produktId: data.produkt_id,
+    produktname: data.produktname,
+    stueckzahl: Number(data.stueckzahl),
+    version: Number(data.version),
+    geaendertAm: data.geaendert_am
+  };
+
+}
+ 
 async function inventarKonflikteAnzeigen() {
 
   const bereich = $('inventarKonfliktBereich');
