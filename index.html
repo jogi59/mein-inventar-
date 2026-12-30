@@ -5437,7 +5437,110 @@ if (
   karte.appendChild(loeschButton);
 
 }
- 
+
+if (
+  konflikt.fehlerCode === 'IV001' &&
+  konflikt.typ === 'loeschen'
+) {
+
+  const ruecknahmeHinweis =
+    document.createElement('p');
+
+  ruecknahmeHinweis.style.whiteSpace = 'pre-line';
+  ruecknahmeHinweis.style.fontWeight = 'bold';
+
+  ruecknahmeHinweis.textContent =
+    'Dein Löschauftrag konnte nicht übertragen werden.\n' +
+    'Das Produkt wurde zwischenzeitlich geändert.';
+
+  karte.appendChild(ruecknahmeHinweis);
+
+  const loeschCloudDetails =
+    document.createElement('p');
+
+  loeschCloudDetails.style.whiteSpace = 'pre-line';
+
+  try {
+
+    const cloud =
+      await inventarKonfliktCloudProduktLesen(
+        konflikt
+      );
+
+    if (!cloud.vorhanden) {
+
+      loeschCloudDetails.textContent =
+        'Cloud-Produkt nicht vorhanden.';
+
+    } else if (cloud.geloescht) {
+
+      loeschCloudDetails.textContent =
+        'Cloud-Produkt wurde bereits gelöscht.';
+
+    } else {
+
+      loeschCloudDetails.textContent =
+        'Bisheriger lokaler Bestand: ' +
+        (produkt?.qty ?? 'Unbekannt') +
+        '\nAktueller Cloud-Bestand: ' +
+        cloud.stueckzahl +
+        '\nCloud-Version: ' +
+        cloud.version;
+
+    }
+
+  } catch (error) {
+
+    loeschCloudDetails.textContent =
+      'Cloud-Bestand momentan nicht abrufbar.';
+
+    console.error(
+      'Löschauftrag-Cloud-Abfrage:',
+      error
+    );
+
+  }
+
+  karte.appendChild(loeschCloudDetails);
+
+  const ruecknahmeButton =
+    document.createElement('button');
+
+  ruecknahmeButton.type = 'button';
+
+  ruecknahmeButton.textContent =
+    '↩️ Löschauftrag zurücknehmen';
+
+  ruecknahmeButton.style.background = '#183b35';
+  ruecknahmeButton.style.color = '#ffffff';
+  ruecknahmeButton.style.width = '100%';
+  ruecknahmeButton.style.marginTop = '8px';
+  ruecknahmeButton.style.padding = '12px';
+  ruecknahmeButton.style.borderRadius = '10px';
+  ruecknahmeButton.style.border = 'none';
+
+  ruecknahmeButton.onclick = async () => {
+
+    ruecknahmeButton.disabled = true;
+
+    try {
+
+      await inventarLoeschauftragZuruecknehmen(
+        konflikt
+      );
+
+    } finally {
+
+      ruecknahmeButton.disabled = false;
+
+    }
+
+  };
+
+  karte.appendChild(ruecknahmeButton);
+
+}
+     
       const code = document.createElement('small');
 
       code.textContent =
