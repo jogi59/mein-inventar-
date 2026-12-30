@@ -2614,6 +2614,130 @@ async function inventarSyncLoeschungAusfuehren(
 
 }
 
+async function inventarLoeschauftragCloudLoeschungUebernehmen(
+  konflikt
+) {
+
+  let lokalGespeichert = false;
+
+  try {
+
+    await inventarGeschuetzterVorgang(async () => {
+
+      const vorbereitung =
+        await inventarLoeschauftragCloudPruefen(
+          konflikt
+        );
+
+      const aufloesung =
+        'cloud_loeschung_uebernehmen';
+
+      if (
+        !vorbereitung.aufloesungen.includes(
+          aufloesung
+        )
+      ) {
+
+        throw new Error(
+          'Cloud-Löschung kann nicht übernommen werden.'
+        );
+
+      }
+
+      const lokal = vorbereitung.produkt;
+      const cloud = vorbereitung.cloud;
+
+      const bestaetigt = confirm(
+
+        'Bereits erfolgte Cloud-Löschung übernehmen?\n\n' +
+
+        'Produkt: ' + cloud.produktname + '\n' +
+
+        'Bisheriger lokaler Bestand: ' +
+        lokal.qty + '\n' +
+
+        'Bisherige lokale Version: ' +
+        lokal.version + '\n' +
+
+        'Aktuelle Cloud-Version: ' +
+        cloud.version + '\n\n' +
+
+        'Dieses Produkt wurde bereits auf einem ' +
+        'anderen Gerät gelöscht.\n\n' +
+
+        'Der lokale Produktdatensatz und dein ' +
+        'ausstehender Löschauftrag werden entfernt.\n\n' +
+
+        'Es wird kein weiterer Löschauftrag ' +
+        'an die Cloud gesendet.\n\n' +
+
+        'Möchtest du fortfahren?'
+
+      );
+
+      if (!bestaetigt) return;
+
+      await inventarLoeschauftragAbschlussPruefen(
+        vorbereitung,
+        aufloesung
+      );
+
+      await inventarLoeschauftragCloudLoeschungAtomarSpeichern(
+        vorbereitung
+      );
+
+      lokalGespeichert = true;
+
+      await render();
+
+      alert(
+
+        'Cloud-Löschung erfolgreich übernommen.\n\n' +
+
+        'Produkt: ' + cloud.produktname + '\n\n' +
+
+        'Der lokale Produktdatensatz wurde entfernt.\n\n' +
+
+        'Der ausstehende Löschauftrag wurde entfernt.\n\n' +
+
+        'Es wurde kein weiterer Löschauftrag ' +
+        'an die Cloud gesendet.'
+
+      );
+
+    });
+
+  } catch (error) {
+
+    if (lokalGespeichert) {
+
+      alert(
+
+        'Cloud-Löschung wurde erfolgreich übernommen.\n\n' +
+
+        'Die Anzeige konnte nicht vollständig ' +
+        'aktualisiert werden.\n\n' +
+
+        'Bitte starte die App neu.'
+
+      );
+
+    } else {
+
+      alert(
+
+        'Übernahme der Cloud-Löschung fehlgeschlagen:\n\n' +
+
+        (error.message || String(error))
+
+      );
+
+    }
+
+  }
+
+}
+ 
 async function inventarLoeschauftragCloudLoeschungAtomarSpeichern(
   vorbereitung
 ) {
