@@ -2614,6 +2614,183 @@ async function inventarSyncLoeschungAusfuehren(
 
 }
 
+async function inventarLoeschauftragRuecknahmeAtomarSpeichern(
+  vorbereitung, produkt
+) {
+
+  const userId =
+    inventarLokalesKontoPruefen();
+
+  const vorgang = vorbereitung.vorgang;
+  const lokal = vorbereitung.produkt;
+  const cloud = vorbereitung.cloud;
+
+  if (
+    vorgang.userId !== userId ||
+    vorgang.typ !== 'loeschen' ||
+    vorgang.status !== 'konflikt' ||
+    vorgang.fehlerCode !== 'IV001' ||
+    !vorbereitung.aufloesungen.includes(
+      'loeschung_zuruecknehmen'
+    ) ||
+    !cloud.vorhanden ||
+    cloud.geloescht !== false ||
+    cloud.version <= vorgang.version ||
+    !produkt ||
+    produkt.id !== lokal.id ||
+    String(produkt.id) !==
+      String(vorgang.produktId) ||
+    produkt.version !== cloud.version ||
+    produkt.qty !== cloud.stueckzahl ||
+    produkt.syncAusstehend !== false ||
+    produkt.loeschungAusstehend !== false
+  ) {
+
+    throw new Error(
+      'Vorbereitete Löschauftrag-Rücknahme ist ungültig.'
+    );
+
+  }
+
+  return new Promise((resolve, reject) => {
+
+    const tx = db.transaction(
+      [STORE, SYNC_STORE],
+      'readwrite'
+    );
+
+    const produktStore =
+      tx.objectStore(STORE);
+
+    const syncStore =
+      tx.objectStore(SYNC_STORE);
+
+    let eigenerFehler = null;
+
+    tx.oncomplete = () => resolve();
+
+    tx.onerror = () =>
+      reject(eigenerFehler || tx.error);
+
+    tx.onabort = () =>
+      reject(
+        eigenerFehler ||
+        tx.error ||
+        new Error(
+          'Löschauftrag-Rücknahme abgebrochen.'
+        )
+      );
+
+    const anfrage = syncStore.getAll();
+
+    anfrage.onsuccess = () => {
+
+      try {
+
+        const passende =
+          anfrage.result.filter(
+            eintrag =>
+              String(eintrag.produktId) ===
+              String(vorgang.produktId)
+          );
+
+        if (passende.length !== 1) {
+
+          throw new Error(
+            'Anzahl der Produktvorgänge ist ungültig.'
+          );
+
+        }
+
+        const gespeichert = passende[0];
+
+        const pruefFelder = [
+          'id',
+          'userId',
+          'produktId',
+          'typ',
+          'status',
+          'fehlerCode',
+          'version',
+          'konfliktSeit'
+        ];
+
+        if (
+          pruefFelder.some(
+            feld =>
+              gespeichert[feld] !== vorgang[feld]
+          )
+        ) {
+
+          throw new Error(
+            'Löschauftrag wurde zwischenzeitlich verändert.'
+          );
+
+        }
+
+        const produktAnfrage =
+          produktStore.get(lokal.id);
+
+        produktAnfrage.onsuccess = () => {
+
+          try {
+
+            if (
+              inventarLokalesKontoPruefen() !== userId
+            ) {
+
+              throw new Error(
+                'Kontozuordnung wurde verändert.'
+              );
+
+            }
+
+            const aktuell = produktAnfrage.result;
+
+            if (
+              !aktuell ||
+              aktuell.id !== lokal.id ||
+              String(aktuell.id) !==
+                String(gespeichert.produktId) ||
+              aktuell.version !== vorgang.version ||
+              aktuell.version !== lokal.version ||
+              aktuell.qty !== lokal.qty ||
+              aktuell.syncAusstehend !== true ||
+              aktuell.loeschungAusstehend !== true
+            ) {
+
+              throw new Error(
+                'Lokales Produkt wurde zwischenzeitlich verändert.'
+              );
+
+            }
+
+            produktStore.put(produkt);
+
+            syncStore.delete(gespeichert.id);
+
+          } catch (error) {
+
+            eigenerFehler = error;
+            tx.abort();
+
+          }
+
+        };
+
+      } catch (error) {
+
+        eigenerFehler = error;
+        tx.abort();
+
+      }
+
+    };
+
+  });
+
+}
+ 
 async function inventarLoeschauftragCloudProduktVorbereiten(
   vorbereitung
 ) {
