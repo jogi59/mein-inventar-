@@ -2613,7 +2613,128 @@ async function inventarSyncLoeschungAusfuehren(
   return data;
 
 }
+async function inventarLoeschauftragZuruecknehmen(
+  konflikt
+) {
 
+  let lokalGespeichert = false;
+
+  try {
+
+    await inventarGeschuetzterVorgang(async () => {
+
+      const vorbereitung =
+        await inventarLoeschauftragCloudPruefen(
+          konflikt
+        );
+
+      const aufloesung =
+        'loeschung_zuruecknehmen';
+
+      if (
+        !vorbereitung.aufloesungen.includes(
+          aufloesung
+        )
+      ) {
+
+        throw new Error(
+          'Löschauftrag kann nicht zurückgenommen werden.'
+        );
+
+      }
+
+      const lokal = vorbereitung.produkt;
+      const cloud = vorbereitung.cloud;
+
+      const bestaetigt = confirm(
+
+        'Löschauftrag zurücknehmen?\n\n' +
+
+        'Produkt: ' + cloud.produktname + '\n' +
+
+        'Bisheriger lokaler Bestand: ' +
+        lokal.qty + '\n' +
+
+        'Aktueller Cloud-Bestand: ' +
+        cloud.stueckzahl + '\n\n' +
+
+        'Dein ausstehender Löschauftrag ' +
+        'wird verworfen.\n\n' +
+
+        'Das aktuelle Cloud-Produkt wird ' +
+        'wieder in deinem Inventar angezeigt.\n\n' +
+
+        'Möchtest du fortfahren?'
+
+      );
+
+      if (!bestaetigt) return;
+
+      const produkt =
+        await inventarLoeschauftragCloudProduktVorbereiten(
+          vorbereitung
+        );
+
+      await inventarLoeschauftragAbschlussPruefen(
+        vorbereitung,
+        aufloesung
+      );
+
+      await inventarLoeschauftragRuecknahmeAtomarSpeichern(
+        vorbereitung,
+        produkt
+      );
+
+      lokalGespeichert = true;
+
+      await render();
+
+      alert(
+
+        'Löschauftrag erfolgreich zurückgenommen.\n\n' +
+
+        'Produkt: ' + produkt.name + '\n' +
+
+        'Aktueller Bestand: ' + produkt.qty + '\n\n' +
+
+        'Das Produkt wurde wiederhergestellt.\n' +
+
+        'Der Konfliktauftrag wurde entfernt.'
+
+      );
+
+    });
+
+  } catch (error) {
+
+    if (lokalGespeichert) {
+
+      alert(
+
+        'Löschauftrag wurde erfolgreich zurückgenommen.\n\n' +
+
+        'Die Anzeige konnte nicht vollständig ' +
+        'aktualisiert werden.\n\n' +
+
+        'Bitte starte die App neu.'
+
+      );
+
+    } else {
+
+      alert(
+
+        'Rücknahme des Löschauftrags fehlgeschlagen:\n\n' +
+
+        (error.message || String(error))
+
+      );
+
+    }
+
+  }
+
+}
 async function inventarLoeschauftragRuecknahmeAtomarSpeichern(
   vorbereitung, produkt
 ) {
