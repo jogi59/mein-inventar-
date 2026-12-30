@@ -5979,7 +5979,45 @@ if (
   };
 
   karte.appendChild(ruecknahmeButton);
+const erneutButton =
+  document.createElement('button');
 
+erneutButton.type = 'button';
+
+erneutButton.textContent =
+  '🗑️ Löschauftrag erneut bestätigen';
+
+erneutButton.style.cssText =
+  'width:100%;' +
+  'margin-top:8px;' +
+  'padding:12px;' +
+  'border-radius:10px;' +
+  'border:none;' +
+  'background:#b91c1c;' +
+  'color:white;' +
+  'font-weight:bold;';
+
+erneutButton.onclick = async () => {
+
+  erneutButton.disabled = true;
+  ruecknahmeButton.disabled = true;
+
+  try {
+
+    await inventarLoeschauftragErneutBestaetigen(
+      konflikt
+    );
+
+  } finally {
+
+    erneutButton.disabled = false;
+    ruecknahmeButton.disabled = false;
+
+  }
+
+};
+
+karte.appendChild(erneutButton);
 }
      
       const code = document.createElement('small');
