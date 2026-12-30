@@ -4626,6 +4626,62 @@ karte.appendChild(mengenButton);
        
       }
 
+if (
+  konflikt.fehlerCode === 'IV002' &&
+  konflikt.typ === 'stueckzahl'
+) {
+
+  const loeschHinweis =
+    document.createElement('p');
+
+  loeschHinweis.textContent =
+    'Dieses Produkt wurde in der Cloud gelöscht. ' +
+    'Deine lokale Mengenänderung kann nicht ' +
+    'mehr übertragen werden.';
+
+  loeschHinweis.style.color = '#991b1b';
+  loeschHinweis.style.fontWeight = 'bold';
+
+  karte.appendChild(loeschHinweis);
+
+  const loeschButton =
+    document.createElement('button');
+
+  loeschButton.type = 'button';
+
+  loeschButton.textContent =
+    '🗑️ Cloud-Löschung übernehmen';
+
+  loeschButton.style.background = '#b91c1c';
+  loeschButton.style.color = '#ffffff';
+  loeschButton.style.width = '100%';
+  loeschButton.style.marginTop = '8px';
+  loeschButton.style.padding = '12px';
+  loeschButton.style.borderRadius = '10px';
+  loeschButton.style.border = 'none';
+
+  loeschButton.onclick = async () => {
+
+    loeschButton.disabled = true;
+
+    try {
+
+      await inventarLoeschkonfliktAufloesen(
+        konflikt
+      );
+
+    } finally {
+
+      loeschButton.disabled = false;
+
+    }
+
+  };
+
+  karte.appendChild(loeschButton);
+
+}
+ 
       const code = document.createElement('small');
 
       code.textContent =
