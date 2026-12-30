@@ -6323,6 +6323,110 @@ erneutButton.onclick = async () => {
 
 karte.appendChild(erneutButton);
 }
+
+if (
+  konflikt.fehlerCode === 'IV002' &&
+  konflikt.typ === 'loeschen'
+) {
+
+  const cloudLoeschungHinweis =
+    document.createElement('p');
+
+  cloudLoeschungHinweis.textContent =
+    'Dieses Produkt wurde bereits in der Cloud ' +
+    'gelöscht. Der ausstehende lokale Löschauftrag ' +
+    'kann abgeschlossen werden.';
+
+  cloudLoeschungHinweis.style.cssText =
+    'color:#991b1b;' +
+    'font-weight:bold;';
+
+  karte.appendChild(cloudLoeschungHinweis);
+
+  const cloudLoeschungDetails =
+    document.createElement('p');
+
+  try {
+
+    const cloud =
+      await inventarKonfliktCloudProduktLesen(
+        konflikt
+      );
+
+    if (
+      cloud.vorhanden &&
+      cloud.geloescht === true &&
+      Number.isSafeInteger(cloud.version) &&
+      cloud.version > konflikt.version
+    ) {
+
+      cloudLoeschungDetails.textContent =
+        'Cloud-Produkt: bereits gelöscht\n' +
+        'Bisherige lokale Version: ' +
+        konflikt.version + '\n' +
+        'Aktuelle Cloud-Version: ' +
+        cloud.version;
+
+    } else {
+
+      cloudLoeschungDetails.textContent =
+        'Cloud-Löschung konnte nicht ' +
+        'eindeutig bestätigt werden.';
+
+    }
+
+  } catch (error) {
+
+    cloudLoeschungDetails.textContent =
+      'Cloud-Zustand derzeit nicht verfügbar.';
+
+  }
+
+  cloudLoeschungDetails.style.cssText =
+    'white-space:pre-line;' +
+    'font-size:14px;';
+
+  karte.appendChild(cloudLoeschungDetails);
+
+  const cloudLoeschungButton =
+    document.createElement('button');
+
+  cloudLoeschungButton.type = 'button';
+
+  cloudLoeschungButton.textContent =
+    '🔄 Bereits erfolgte Cloud-Löschung übernehmen';
+
+  cloudLoeschungButton.style.cssText =
+    'width:100%;' +
+    'margin-top:8px;' +
+    'padding:12px;' +
+    'border-radius:10px;' +
+    'border:none;' +
+    'background:#2563eb;' +
+    'color:white;' +
+    'font-weight:bold;';
+
+  cloudLoeschungButton.onclick = async () => {
+
+    cloudLoeschungButton.disabled = true;
+
+    try {
+
+      await inventarLoeschauftragCloudLoeschungUebernehmen(
+        konflikt
+      );
+
+    } finally {
+
+      cloudLoeschungButton.disabled = false;
+
+    }
+
+  };
+
+  karte.appendChild(cloudLoeschungButton);
+
+}
      
       const code = document.createElement('small');
 
