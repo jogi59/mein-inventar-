@@ -2614,6 +2614,124 @@ async function inventarSyncLoeschungAusfuehren(
 
 }
 
+async function inventarLoeschauftragCloudProduktVorbereiten(
+  vorbereitung
+) {
+
+  const vorgang = vorbereitung.vorgang;
+  const cloud = vorbereitung.cloud;
+  const lokal = vorbereitung.produkt;
+
+  if (
+    vorgang.typ !== 'loeschen' ||
+    vorgang.fehlerCode !== 'IV001' ||
+    !vorbereitung.aufloesungen.includes(
+      'loeschung_zuruecknehmen'
+    ) ||
+    !cloud.vorhanden ||
+    cloud.geloescht !== false
+  ) {
+
+    throw new Error(
+      'Löschauftrag kann nicht zurückgenommen werden.'
+    );
+
+  }
+
+  const userId =
+    await inventarCloudKontoPruefen();
+
+  if (userId !== vorgang.userId) {
+
+    throw new Error(
+      'Kontozuordnung stimmt nicht überein.'
+    );
+
+  }
+
+  const { data, error } =
+    await supabaseClient
+      .from('inventar_produkte')
+      .select('*')
+      .eq('user_id', userId)
+      .eq('produkt_id', vorgang.produktId)
+      .maybeSingle();
+
+  if (error) throw error;
+
+  if (
+    !data ||
+    data.geloescht_am !== null ||
+    String(data.produkt_id) !==
+      String(vorgang.produktId) ||
+    Number(data.version) !== cloud.version ||
+    Number(data.stueckzahl) !== cloud.stueckzahl ||
+    data.geaendert_am !== cloud.geaendertAm
+  ) {
+
+    throw new Error(
+      'Cloud-Produkt wurde zwischenzeitlich verändert.'
+    );
+
+  }
+
+  const produkt =
+    await inventarProduktUmwandeln(
+      data, lokal
+    );
+
+  if (
+    !produkt ||
+    produkt.id !== lokal.id ||
+    produkt.version !== cloud.version ||
+    produkt.qty !== cloud.stueckzahl
+  ) {
+
+    throw new Error(
+      'Cloud-Produkt konnte nicht korrekt vorbereitet werden.'
+    );
+
+  }
+
+  if (data.foto_pfad) {
+
+    if (
+      !(produkt.photo instanceof Blob) ||
+      produkt.photo.size === 0
+    ) {
+
+      throw new Error(
+        'Produktfoto konnte nicht geladen werden.'
+      );
+
+    }
+
+    produkt.photo = new Blob(
+      [await produkt.photo.arrayBuffer()],
+      {
+        type: produkt.photo.type || 'image/jpeg'
+      }
+    );
+
+  }
+
+  produkt.syncAusstehend = false;
+  produkt.loeschungAusstehend = false;
+
+  if (
+    inventarLokalesKontoPruefen() !== userId
+  ) {
+
+    throw new Error(
+      'Kontozuordnung wurde verändert.'
+    );
+
+  }
+
+  return produkt;
+
+}
+ 
 async function inventarLoeschauftragAbschlussPruefen(
   vorbereitung, aufloesung
 ) {
