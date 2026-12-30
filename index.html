@@ -2613,6 +2613,105 @@ async function inventarSyncLoeschungAusfuehren(
   return data;
 
 }
+
+async function inventarLoeschauftragErneutVorbereiten(
+  vorbereitung
+) {
+
+  const userId =
+    await inventarCloudKontoPruefen();
+
+  const alt = vorbereitung.vorgang;
+  const lokal = vorbereitung.produkt;
+  const cloud = vorbereitung.cloud;
+
+  if (
+    alt.userId !== userId ||
+    alt.typ !== 'loeschen' ||
+    alt.status !== 'konflikt' ||
+    alt.fehlerCode !== 'IV001' ||
+    !vorbereitung.aufloesungen.includes(
+      'loeschung_erneut_bestaetigen'
+    ) ||
+    !lokal ||
+    String(lokal.id) !== String(alt.produktId) ||
+    lokal.syncAusstehend !== true ||
+    lokal.loeschungAusstehend !== true ||
+    lokal.version !== alt.version ||
+    !cloud.vorhanden ||
+    cloud.geloescht !== false ||
+    String(cloud.produktId) !== String(alt.produktId) ||
+    !Number.isSafeInteger(cloud.version) ||
+    cloud.version <= alt.version ||
+    !Number.isSafeInteger(cloud.stueckzahl) ||
+    cloud.stueckzahl < 0
+  ) {
+
+    throw new Error(
+      'Neuer Löschauftrag kann nicht vorbereitet werden.'
+    );
+
+  }
+
+  const produkt =
+    await inventarLoeschauftragCloudProduktVorbereiten(
+      vorbereitung
+    );
+
+  if (
+    produkt.id !== lokal.id ||
+    produkt.version !== cloud.version ||
+    produkt.qty !== cloud.stueckzahl
+  ) {
+
+    throw new Error(
+      'Vorbereitetes Cloud-Produkt ist ungültig.'
+    );
+
+  }
+
+  const aktualisiert = {
+    ...produkt,
+    loeschungAusstehend: true,
+    syncAusstehend: true
+  };
+
+  const neuerVorgang = {
+    id: crypto.randomUUID(),
+    userId: userId,
+    produktId: produkt.id,
+    typ: 'loeschen',
+    version: cloud.version,
+    erstelltAm: new Date().toISOString()
+  };
+
+  if (
+    neuerVorgang.id === alt.id
+  ) {
+
+    throw new Error(
+      'Neue Vorgangs-ID konnte nicht erzeugt werden.'
+    );
+
+  }
+
+  if (
+    inventarLokalesKontoPruefen() !== userId
+  ) {
+
+    throw new Error(
+      'Kontozuordnung wurde verändert.'
+    );
+
+  }
+
+  return {
+    produkt: aktualisiert,
+    neuerVorgang
+  };
+
+}
+ 
 async function inventarLoeschauftragZuruecknehmen(
   konflikt
 ) {
