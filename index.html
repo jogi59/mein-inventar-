@@ -2614,6 +2614,92 @@ async function inventarSyncLoeschungAusfuehren(
 
 }
 
+async function inventarLoeschkonfliktAbschlussPruefen(
+  vorbereitung
+) {
+
+  const aktuell =
+    await inventarLoeschkonfliktVorbereiten(
+      vorbereitung.vorgang
+    );
+
+  const alt = vorbereitung.vorgang;
+  const neu = aktuell.vorgang;
+
+  const pruefFelder = [
+    'id',
+    'userId',
+    'produktId',
+    'typ',
+    'status',
+    'fehlerCode',
+    'version',
+    'stueckzahl',
+    'urspruenglicheStueckzahl',
+    'mengenAenderung',
+    'konfliktSeit'
+  ];
+
+  if (
+    pruefFelder.some(
+      feld => alt[feld] !== neu[feld]
+    )
+  ) {
+
+    throw new Error(
+      'Löschkonflikt wurde zwischenzeitlich verändert.'
+    );
+
+  }
+
+  if (
+    aktuell.produkt.id !==
+      vorbereitung.produkt.id ||
+    aktuell.produkt.version !==
+      vorbereitung.produkt.version ||
+    aktuell.produkt.qty !==
+      vorbereitung.produkt.qty
+  ) {
+
+    throw new Error(
+      'Lokales Produkt wurde zwischenzeitlich verändert.'
+    );
+
+  }
+
+  const cloudAlt = vorbereitung.cloud;
+  const cloudNeu = aktuell.cloud;
+
+  if (
+    !cloudNeu.vorhanden ||
+    cloudNeu.geloescht !== true ||
+    String(cloudNeu.produktId) !==
+      String(cloudAlt.produktId) ||
+    cloudNeu.version !== cloudAlt.version ||
+    cloudNeu.stueckzahl !== cloudAlt.stueckzahl ||
+    cloudNeu.geaendertAm !== cloudAlt.geaendertAm
+  ) {
+
+    throw new Error(
+      'Cloud-Löschung wurde zwischenzeitlich verändert.'
+    );
+
+  }
+
+  if (
+    inventarLokalesKontoPruefen() !== neu.userId
+  ) {
+
+    throw new Error(
+      'Kontozuordnung wurde verändert.'
+    );
+
+  }
+
+  return true;
+
+}
+ 
 async function inventarLoeschkonfliktVorbereiten(
   konflikt
 ) {
