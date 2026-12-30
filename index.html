@@ -2614,6 +2614,83 @@ async function inventarSyncLoeschungAusfuehren(
 
 }
 
+async function inventarLoeschkonfliktAufloesen(
+  konflikt
+) {
+
+  let lokalGespeichert = false;
+
+  try {
+
+    await inventarGeschuetzterVorgang(async () => {
+
+      const vorbereitung =
+        await inventarLoeschkonfliktVorbereiten(
+          konflikt
+        );
+
+      const produkt = vorbereitung.produkt;
+
+      const bestaetigt = confirm(
+        'Cloud-Löschung übernehmen?\n\n' +
+        'Produkt: ' + produkt.name + '\n' +
+        'Lokaler Bestand: ' + produkt.qty + '\n\n' +
+        'Dieses Produkt wurde auf einem ' +
+        'anderen Gerät gelöscht.\n\n' +
+        'Deine ausstehende Mengenänderung ' +
+        'wird verworfen.\n\n' +
+        'Das Produkt und sein lokales Foto ' +
+        'werden aus diesem Inventar entfernt.\n\n' +
+        'Möchtest du fortfahren?'
+      );
+
+      if (!bestaetigt) return;
+
+      await inventarLoeschkonfliktAbschlussPruefen(
+        vorbereitung
+      );
+
+      await inventarLoeschkonfliktAtomarSpeichern(
+        vorbereitung
+      );
+
+      lokalGespeichert = true;
+
+      await render();
+
+      alert(
+        'Löschkonflikt erfolgreich aufgelöst.\n\n' +
+        'Produkt: ' + produkt.name + '\n\n' +
+        'Die Cloud-Löschung wurde übernommen.\n' +
+        'Der Konfliktauftrag wurde entfernt.'
+      );
+
+    });
+
+  } catch (error) {
+
+    if (lokalGespeichert) {
+
+      alert(
+        'Cloud-Löschung wurde lokal übernommen.\n\n' +
+        'Die Anzeige konnte nicht vollständig ' +
+        'aktualisiert werden.\n\n' +
+        'Bitte starte die App neu.'
+      );
+
+    } else {
+
+      alert(
+        'Löschkonfliktauflösung fehlgeschlagen:\n\n' +
+        (error.message || String(error))
+      );
+
+    }
+
+  }
+
+}
+ 
 async function inventarLoeschkonfliktAtomarSpeichern(
   vorbereitung
 ) {
