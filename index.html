@@ -2614,6 +2614,106 @@ async function inventarSyncLoeschungAusfuehren(
 
 }
 
+async function inventarLoeschauftragCloudPruefen(
+  konflikt
+) {
+
+  const vorbereitung =
+    await inventarLoeschauftragKonfliktVorbereiten(
+      konflikt
+    );
+
+  const vorgang = vorbereitung.vorgang;
+  const cloud = vorbereitung.cloud;
+
+  let aufloesungen = [];
+
+  switch (vorgang.fehlerCode) {
+
+    case 'IV001':
+
+      if (
+        !cloud.vorhanden ||
+        cloud.geloescht !== false ||
+        cloud.version <= vorgang.version ||
+        !Number.isSafeInteger(cloud.stueckzahl) ||
+        cloud.stueckzahl < 0
+      ) {
+
+        throw new Error(
+          'Cloud-Zustand stimmt nicht mehr ' +
+          'mit dem Stückzahlkonflikt überein.'
+        );
+
+      }
+
+      aufloesungen = [
+        'loeschung_zuruecknehmen',
+        'loeschung_erneut_bestaetigen'
+      ];
+
+      break;
+
+    case 'IV002':
+
+      if (
+        !cloud.vorhanden ||
+        cloud.geloescht !== true ||
+        cloud.version <= vorgang.version
+      ) {
+
+        throw new Error(
+          'Cloud-Löschung konnte nicht ' +
+          'eindeutig bestätigt werden.'
+        );
+
+      }
+
+      aufloesungen = [
+        'cloud_loeschung_uebernehmen'
+      ];
+
+      break;
+
+    case 'IV003':
+
+      if (cloud.vorhanden !== false) {
+
+        throw new Error(
+          'Cloud-Produkt ist inzwischen vorhanden.'
+        );
+
+      }
+
+      aufloesungen = [];
+
+      break;
+
+    default:
+
+      throw new Error(
+        'Unbekannter Löschauftrag-Konflikt.'
+      );
+
+  }
+
+  if (
+    inventarLokalesKontoPruefen() !== vorgang.userId
+  ) {
+
+    throw new Error(
+      'Kontozuordnung wurde verändert.'
+    );
+
+  }
+
+  return {
+    ...vorbereitung,
+    aufloesungen
+  };
+
+}
+ 
 async function inventarLoeschauftragKonfliktVorbereiten(
   konflikt
 ) {
