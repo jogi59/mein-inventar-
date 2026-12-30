@@ -4562,6 +4562,11 @@ try {
 
 karte.appendChild(cloudDetails);
 
+if (
+  konflikt.fehlerCode === 'IV001' &&
+  konflikt.typ === 'stueckzahl'
+) {
+
 const cloudButton = document.createElement('button');
 
 cloudButton.textContent =
