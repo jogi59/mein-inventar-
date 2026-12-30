@@ -2614,6 +2614,118 @@ async function inventarSyncLoeschungAusfuehren(
 
 }
 
+async function inventarLoeschauftragAbschlussPruefen(
+  vorbereitung, aufloesung
+) {
+
+  if (
+    !vorbereitung.aufloesungen.includes(aufloesung)
+  ) {
+
+    throw new Error(
+      'Diese Konfliktauflösung ist nicht zulässig.'
+    );
+
+  }
+
+  const aktuell =
+    await inventarLoeschauftragCloudPruefen(
+      vorbereitung.vorgang
+    );
+
+  const alt = vorbereitung.vorgang;
+  const neu = aktuell.vorgang;
+
+  const pruefFelder = [
+    'id',
+    'userId',
+    'produktId',
+    'typ',
+    'status',
+    'fehlerCode',
+    'version',
+    'konfliktSeit'
+  ];
+
+  if (
+    pruefFelder.some(
+      feld => alt[feld] !== neu[feld]
+    )
+  ) {
+
+    throw new Error(
+      'Löschauftrag wurde zwischenzeitlich verändert.'
+    );
+
+  }
+
+  if (
+    !aktuell.aufloesungen.includes(aufloesung)
+  ) {
+
+    throw new Error(
+      'Konfliktauflösung ist nicht mehr zulässig.'
+    );
+
+  }
+
+  const produktAlt = vorbereitung.produkt;
+  const produktNeu = aktuell.produkt;
+
+  if (
+    produktNeu.id !== produktAlt.id ||
+    produktNeu.version !== produktAlt.version ||
+    produktNeu.qty !== produktAlt.qty ||
+    produktNeu.syncAusstehend !== true ||
+    produktNeu.loeschungAusstehend !== true
+  ) {
+
+    throw new Error(
+      'Lokales Produkt wurde zwischenzeitlich verändert.'
+    );
+
+  }
+
+  const cloudAlt = vorbereitung.cloud;
+  const cloudNeu = aktuell.cloud;
+
+  const cloudPruefFelder = [
+    'vorhanden',
+    'geloescht',
+    'produktId',
+    'produktname',
+    'version',
+    'stueckzahl',
+    'geaendertAm'
+  ];
+
+  if (
+    cloudPruefFelder.some(
+      feld => cloudAlt[feld] !== cloudNeu[feld]
+    )
+  ) {
+
+    throw new Error(
+      'Cloud-Produkt wurde zwischenzeitlich verändert. ' +
+      'Bitte Konflikt erneut prüfen.'
+    );
+
+  }
+
+  if (
+    inventarLokalesKontoPruefen() !== neu.userId
+  ) {
+
+    throw new Error(
+      'Kontozuordnung wurde verändert.'
+    );
+
+  }
+
+  return true;
+
+}
+ 
 async function inventarLoeschauftragCloudPruefen(
   konflikt
 ) {
