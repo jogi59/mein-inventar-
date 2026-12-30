@@ -2614,6 +2614,186 @@ async function inventarSyncLoeschungAusfuehren(
 
 }
 
+async function inventarLoeschauftragCloudLoeschungAtomarSpeichern(
+  vorbereitung
+) {
+
+  const userId =
+    inventarLokalesKontoPruefen();
+
+  const vorgang = vorbereitung.vorgang;
+  const lokal = vorbereitung.produkt;
+  const cloud = vorbereitung.cloud;
+
+  if (
+    vorgang.userId !== userId ||
+    vorgang.typ !== 'loeschen' ||
+    vorgang.status !== 'konflikt' ||
+    vorgang.fehlerCode !== 'IV002' ||
+    !vorbereitung.aufloesungen.includes(
+      'cloud_loeschung_uebernehmen'
+    ) ||
+    !lokal ||
+    String(lokal.id) !==
+      String(vorgang.produktId) ||
+    lokal.syncAusstehend !== true ||
+    lokal.loeschungAusstehend !== true ||
+    lokal.version !== vorgang.version ||
+    !Number.isSafeInteger(vorgang.version) ||
+    vorgang.version < 1 ||
+    !cloud.vorhanden ||
+    cloud.geloescht !== true ||
+    String(cloud.produktId) !==
+      String(vorgang.produktId) ||
+    !Number.isSafeInteger(cloud.version) ||
+    cloud.version <= vorgang.version
+  ) {
+
+    throw new Error(
+      'Cloud-Löschung kann nicht übernommen werden.'
+    );
+
+  }
+
+  return new Promise((resolve, reject) => {
+
+    const tx = db.transaction(
+      [STORE, SYNC_STORE],
+      'readwrite'
+    );
+
+    const produktStore =
+      tx.objectStore(STORE);
+
+    const syncStore =
+      tx.objectStore(SYNC_STORE);
+
+    let eigenerFehler = null;
+
+    tx.oncomplete = () => resolve();
+
+    tx.onerror = () =>
+      reject(eigenerFehler || tx.error);
+
+    tx.onabort = () =>
+      reject(
+        eigenerFehler ||
+        tx.error ||
+        new Error(
+          'Übernahme der Cloud-Löschung abgebrochen.'
+        )
+      );
+
+    const anfrage = syncStore.getAll();
+
+    anfrage.onsuccess = () => {
+
+      try {
+
+        const passende =
+          anfrage.result.filter(
+            eintrag =>
+              String(eintrag.produktId) ===
+              String(vorgang.produktId)
+          );
+
+        if (passende.length !== 1) {
+
+          throw new Error(
+            'Anzahl der Produktvorgänge ist ungültig.'
+          );
+
+        }
+
+        const gespeichert = passende[0];
+
+        const pruefFelder = [
+          'id',
+          'userId',
+          'produktId',
+          'typ',
+          'status',
+          'fehlerCode',
+          'version',
+          'konfliktSeit'
+        ];
+
+        if (
+          pruefFelder.some(
+            feld =>
+              gespeichert[feld] !== vorgang[feld]
+          )
+        ) {
+
+          throw new Error(
+            'Löschauftrag wurde zwischenzeitlich verändert.'
+          );
+
+        }
+
+        const produktAnfrage =
+          produktStore.get(lokal.id);
+
+        produktAnfrage.onsuccess = () => {
+
+          try {
+
+            if (
+              inventarLokalesKontoPruefen() !== userId
+            ) {
+
+              throw new Error(
+                'Kontozuordnung wurde verändert.'
+              );
+
+            }
+
+            const aktuell = produktAnfrage.result;
+
+            if (
+              !aktuell ||
+              aktuell.id !== lokal.id ||
+              String(aktuell.id) !==
+                String(gespeichert.produktId) ||
+              aktuell.version !== vorgang.version ||
+              aktuell.version !== lokal.version ||
+              aktuell.qty !== lokal.qty ||
+              aktuell.syncAusstehend !== true ||
+              aktuell.loeschungAusstehend !== true
+            ) {
+
+              throw new Error(
+                'Lokales Produkt wurde zwischenzeitlich verändert.'
+              );
+
+            }
+
+            produktStore.delete(aktuell.id);
+
+            syncStore.delete(gespeichert.id);
+
+          } catch (error) {
+
+            eigenerFehler = error;
+            tx.abort();
+
+          }
+
+        };
+
+      } catch (error) {
+
+        eigenerFehler = error;
+        tx.abort();
+
+      }
+
+    };
+
+  });
+
+}
+ 
 async function inventarLoeschauftragErneutBestaetigen(
   konflikt
 ) {
