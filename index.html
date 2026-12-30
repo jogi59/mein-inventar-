@@ -2614,6 +2614,139 @@ async function inventarSyncLoeschungAusfuehren(
 
 }
 
+async function inventarLoeschauftragErneutBestaetigen(
+  konflikt
+) {
+
+  let lokalGespeichert = false;
+
+  try {
+
+    await inventarGeschuetzterVorgang(async () => {
+
+      const vorbereitung =
+        await inventarLoeschauftragCloudPruefen(
+          konflikt
+        );
+
+      const aufloesung =
+        'loeschung_erneut_bestaetigen';
+
+      if (
+        !vorbereitung.aufloesungen.includes(
+          aufloesung
+        )
+      ) {
+
+        throw new Error(
+          'Löschauftrag kann nicht erneut bestätigt werden.'
+        );
+
+      }
+
+      const lokal = vorbereitung.produkt;
+      const cloud = vorbereitung.cloud;
+
+      const bestaetigt = confirm(
+
+        'ACHTUNG: Löschauftrag erneut bestätigen?\n\n' +
+
+        'Produkt: ' + cloud.produktname + '\n' +
+
+        'Bisheriger lokaler Bestand: ' +
+        lokal.qty + '\n' +
+
+        'Aktueller Cloud-Bestand: ' +
+        cloud.stueckzahl + '\n' +
+
+        'Aktuelle Cloud-Version: ' +
+        cloud.version + '\n\n' +
+
+        'Das Produkt wurde zwischenzeitlich geändert.\n\n' +
+
+        'Wenn du bestätigst, wird ein neuer ' +
+        'Löschauftrag erstellt.\n\n' +
+
+        'Nach erfolgreicher Synchronisierung ' +
+        'wird das gesamte Produkt auf allen ' +
+        'synchronisierten Geräten entfernt.\n\n' +
+
+        'Möchtest du das Produkt trotzdem löschen?'
+
+      );
+
+      if (!bestaetigt) return;
+
+      const vorbereitet =
+        await inventarLoeschauftragErneutVorbereiten(
+          vorbereitung
+        );
+
+      await inventarLoeschauftragAbschlussPruefen(
+        vorbereitung,
+        aufloesung
+      );
+
+      await inventarLoeschauftragErneutAtomarSpeichern(
+        vorbereitung,
+        vorbereitet
+      );
+
+      lokalGespeichert = true;
+
+      await render();
+
+      alert(
+
+        'Neuer Löschauftrag erfolgreich gespeichert.\n\n' +
+
+        'Produkt: ' +
+        vorbereitet.produkt.name + '\n' +
+
+        'Cloud-Version: ' +
+        vorbereitet.neuerVorgang.version + '\n\n' +
+
+        'Der bisherige Konfliktauftrag wurde ersetzt.\n\n' +
+
+        'Der neue Löschauftrag wird bei der ' +
+        'nächsten automatischen Synchronisierung übertragen.'
+
+      );
+
+    });
+
+  } catch (error) {
+
+    if (lokalGespeichert) {
+
+      alert(
+
+        'Neuer Löschauftrag wurde gespeichert.\n\n' +
+
+        'Die Anzeige konnte nicht vollständig ' +
+        'aktualisiert werden.\n\n' +
+
+        'Bitte starte die App neu.'
+
+      );
+
+    } else {
+
+      alert(
+
+        'Erneute Bestätigung des Löschauftrags ' +
+        'fehlgeschlagen:\n\n' +
+
+        (error.message || String(error))
+
+      );
+
+    }
+
+  }
+
+}
+ 
 async function inventarLoeschauftragErneutAtomarSpeichern(
   vorbereitung, vorbereitet
 ) {
