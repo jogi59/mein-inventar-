@@ -2614,6 +2614,178 @@ async function inventarSyncLoeschungAusfuehren(
 
 }
 
+async function inventarLoeschkonfliktAtomarSpeichern(
+  vorbereitung
+) {
+
+  const userId =
+    inventarLokalesKontoPruefen();
+
+  const vorgang = vorbereitung.vorgang;
+  const produkt = vorbereitung.produkt;
+  const cloud = vorbereitung.cloud;
+
+  if (
+    vorgang.userId !== userId ||
+    vorgang.status !== 'konflikt' ||
+    vorgang.typ !== 'stueckzahl' ||
+    vorgang.fehlerCode !== 'IV002' ||
+    !vorgang.id ||
+    !produkt ||
+    String(produkt.id) !==
+      String(vorgang.produktId) ||
+    !cloud.vorhanden ||
+    cloud.geloescht !== true ||
+    String(cloud.produktId) !==
+      String(vorgang.produktId) ||
+    !Number.isSafeInteger(cloud.version) ||
+    cloud.version <= vorgang.version
+  ) {
+
+    throw new Error(
+      'Vorbereiteter Löschkonflikt ist ungültig.'
+    );
+
+  }
+
+  return new Promise((resolve, reject) => {
+
+    const tx = db.transaction(
+      [STORE, SYNC_STORE],
+      'readwrite'
+    );
+
+    const produktStore =
+      tx.objectStore(STORE);
+
+    const syncStore =
+      tx.objectStore(SYNC_STORE);
+
+    let eigenerFehler = null;
+
+    tx.oncomplete = () => resolve();
+
+    tx.onerror = () => reject(
+      eigenerFehler || tx.error
+    );
+
+    tx.onabort = () => reject(
+      eigenerFehler || tx.error ||
+      new Error('Löschkonfliktauflösung abgebrochen.')
+    );
+
+    const anfrage = syncStore.getAll();
+
+    anfrage.onsuccess = () => {
+
+      try {
+
+        const passende = anfrage.result.filter(
+          eintrag =>
+            String(eintrag.produktId) ===
+            String(vorgang.produktId)
+        );
+
+        if (passende.length !== 1) {
+
+          throw new Error(
+            'Anzahl der Produktvorgänge ist ungültig.'
+          );
+
+        }
+
+        const gespeichert = passende[0];
+
+        const pruefFelder = [
+          'id',
+          'userId',
+          'produktId',
+          'typ',
+          'status',
+          'fehlerCode',
+          'version',
+          'stueckzahl',
+          'urspruenglicheStueckzahl',
+          'mengenAenderung',
+          'konfliktSeit'
+        ];
+
+        if (
+          pruefFelder.some(
+            feld => gespeichert[feld] !== vorgang[feld]
+          )
+        ) {
+
+          throw new Error(
+            'Löschkonflikt wurde verändert.'
+          );
+
+        }
+
+        const produktAnfrage =
+          produktStore.get(produkt.id);
+
+        produktAnfrage.onsuccess = () => {
+
+          try {
+
+            if (
+              inventarLokalesKontoPruefen() !== userId
+            ) {
+
+              throw new Error(
+                'Kontozuordnung wurde verändert.'
+              );
+
+            }
+
+            const lokal = produktAnfrage.result;
+
+            if (
+              !lokal ||
+              lokal.id !== produkt.id ||
+              String(lokal.id) !==
+                String(gespeichert.produktId) ||
+              lokal.syncAusstehend !== true ||
+              lokal.loeschungAusstehend === true ||
+              lokal.version !== gespeichert.version ||
+              lokal.qty !== gespeichert.stueckzahl ||
+              lokal.version !== produkt.version ||
+              lokal.qty !== produkt.qty
+            ) {
+
+              throw new Error(
+                'Lokales Produkt wurde verändert.'
+              );
+
+            }
+
+            produktStore.delete(lokal.id);
+
+            syncStore.delete(gespeichert.id);
+
+          } catch (error) {
+
+            eigenerFehler = error;
+            tx.abort();
+
+          }
+
+        };
+
+      } catch (error) {
+
+        eigenerFehler = error;
+        tx.abort();
+
+      }
+
+    };
+
+  });
+
+}
+ 
 async function inventarLoeschkonfliktAbschlussPruefen(
   vorbereitung
 ) {
