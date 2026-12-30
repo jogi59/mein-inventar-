@@ -2614,6 +2614,128 @@ async function inventarSyncLoeschungAusfuehren(
 
 }
 
+async function inventarLoeschauftragKonfliktVorbereiten(
+  konflikt
+) {
+
+  const userId =
+    await inventarCloudKontoPruefen();
+
+  const pruefung =
+    await inventarKonfliktVorgangPruefen(
+      konflikt
+    );
+
+  if (pruefung.bereitsAusgefuehrt) {
+
+    throw new Error(
+      'Löschauftrag wurde bereits ausgeführt. ' +
+      'Gesonderte Abschlussprüfung erforderlich.'
+    );
+
+  }
+
+  const vorgang = pruefung.vorgang;
+
+  if (
+    vorgang.userId !== userId ||
+    vorgang.status !== 'konflikt' ||
+    vorgang.typ !== 'loeschen' ||
+    !['IV001', 'IV002', 'IV003'].includes(
+      vorgang.fehlerCode
+    ) ||
+    !Number.isSafeInteger(vorgang.version) ||
+    vorgang.version < 1
+  ) {
+
+    throw new Error(
+      'Kein gültiger Konflikt bei einem Löschauftrag.'
+    );
+
+  }
+
+  const produkt =
+    await inventarLokalesProduktLesen(
+      vorgang.produktId
+    );
+
+  if (
+    !produkt ||
+    String(produkt.id) !==
+      String(vorgang.produktId) ||
+    produkt.syncAusstehend !== true ||
+    produkt.loeschungAusstehend !== true ||
+    produkt.version !== vorgang.version
+  ) {
+
+    throw new Error(
+      'Lokales Produkt stimmt nicht mit ' +
+      'dem Löschauftrag überein.'
+    );
+
+  }
+
+  const warteschlange =
+    await inventarWarteschlangeLesen();
+
+  const passendeVorgaenge =
+    warteschlange.filter(
+      eintrag =>
+        String(eintrag.produktId) ===
+        String(vorgang.produktId)
+    );
+
+  if (
+    passendeVorgaenge.length !== 1 ||
+    passendeVorgaenge[0].id !== vorgang.id
+  ) {
+
+    throw new Error(
+      'Weitere oder abweichende ' +
+      'Produktvorgänge vorhanden.'
+    );
+
+  }
+
+  const cloud =
+    await inventarKonfliktCloudProduktLesen(
+      vorgang
+    );
+
+  if (
+    cloud.vorhanden &&
+    (
+      String(cloud.produktId) !==
+        String(vorgang.produktId) ||
+      !Number.isSafeInteger(cloud.version) ||
+      cloud.version < 1
+    )
+  ) {
+
+    throw new Error(
+      'Cloud-Produktdaten sind ungültig.'
+    );
+
+  }
+
+  if (
+    inventarLokalesKontoPruefen() !== userId
+  ) {
+
+    throw new Error(
+      'Kontozuordnung wurde verändert.'
+    );
+
+  }
+
+  return {
+    vorgang,
+    produkt,
+    cloud
+  };
+
+}
+ 
 async function inventarLoeschkonfliktAufloesen(
   konflikt
 ) {
